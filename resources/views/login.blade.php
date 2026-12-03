@@ -1,0 +1,1 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><title>Masuk HEALINK</title><h1>Masuk HEALINK</h1><form method="post">@csrf<label>Email <input name="email" type="email" required></label><label>Kata sandi <input name="password" type="password" required></label><button>Masuk</button></form>@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</html>
