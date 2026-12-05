@@ -21,8 +21,12 @@ final class BackupReader
                 if ($verify) hash_update($crc, $line);
                 if (preg_match('/^CREATE TABLE `([^`]+)`/', $line, $m)) {
                     $current = in_array($m[1], $tables, true) ? $m[1] : null;
-                    if ($current !== null) $schemas[$current] = [];
+                    if ($current !== null) {
+                        if (isset($schemas[$current])) throw new DomainException('Definisi tabel ganda.');
+                        $schemas[$current] = [];
+                    }
                 } elseif ($current !== null && preg_match('/^\s*`([^`]+)`/', $line, $m)) {
+                    if (in_array($m[1], $schemas[$current], true)) throw new DomainException('Nama kolom ganda.');
                     $schemas[$current][] = $m[1];
                 } elseif (str_starts_with($line, ')')) {
                     $current = null;
@@ -55,7 +59,9 @@ final class BackupReader
     public function fields(array $columns, string $tuple): array
     {
         preg_match_all("~\\G(?:'((?:[^'\\\\]++|\\\\.|'')*+)'|([^,]+))(?:,|$)~", $tuple, $matches, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL);
-        if (count($matches) !== count($columns)) throw new DomainException('Jumlah kolom tidak cocok.');
+        if (count($matches) !== count($columns) || str_ends_with($tuple, ',') || implode('', array_column($matches, 0)) !== $tuple) {
+            throw new DomainException('Jumlah atau format kolom tidak cocok.');
+        }
         $values = [];
         foreach ($matches as $i => $m) {
             $values[$columns[$i]] = $m[1] !== null ? str_replace("''", "'", stripslashes($m[1])) : ($m[2] === 'NULL' ? null : $m[2]);

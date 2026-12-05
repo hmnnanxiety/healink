@@ -35,3 +35,12 @@ Artisan::command('healink:refresh-analytics {file}', function (MonthlyVisits $et
     }
     $this->info('Rekap diperbarui: '.$versions->count());
 });
+Artisan::command('healink:quality-team {email} {--revoke}', function () {
+    $user = App\Models\User::where('email', $this->argument('email'))->where('role', 'petugas')->whereNotNull('facility')->first();
+    if (!$user) {
+        $this->error('Akun petugas dengan Puskesmas tidak ditemukan.');
+        return 1;
+    }
+    $user->forceFill(['quality_team' => !$this->option('revoke')])->save();
+    $this->info('Izin Tim Mutu diperbarui.');
+});

@@ -23,7 +23,11 @@ class ImportVisits implements ShouldQueue
         if (!$version || $version->status!=='processing') return;
         $report=DB::table('reports')->find($version->report_id);
         try {
-            $result=$etl->analyze(Storage::disk('local')->path($this->path),$report->period,$report->facility);
+            $source = Storage::disk('local')->path($this->path);
+            if (!is_file($source) || !hash_equals($version->checksum, hash_file('sha256', $source))) {
+                throw new DomainException('Berkas impor hilang atau checksum berubah.');
+            }
+            $result=$etl->analyze($source,$report->period,$report->facility);
             DB::table('report_versions')->where('id',$this->version)->where('status','processing')->update([
                 'visits'=>$result['visits'],'analytics'=>json_encode($result,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE),
                 'status'=>'ready','note'=>$result['coverage_note'],'updated_at'=>now()
