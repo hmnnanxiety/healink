@@ -11,7 +11,7 @@ Untuk instalasi baru, salin .env.example menjadi .env dan jalankan php artisan k
 
 Jalankan di dua terminal:
 
-    php -d upload_max_filesize=256M -d post_max_size=270M -S 127.0.0.1:8000 -t public public/index.php
+    php -d upload_max_filesize=256M -d post_max_size=270M -S 127.0.0.1:8000 -t public
     php artisan queue:work --timeout=300
 
 Untuk database queue, atur DB_QUEUE_RETRY_AFTER=360 di .env sebelum menjalankan worker. Buka http://127.0.0.1:8000 dan masuk sebagai petugas. Pilih periode lalu unggah .sql.gz. Muat ulang untuk melihat hasil proses. Kirim laporan, lalu masuk sebagai Dinkes untuk menerima atau meminta revisi. Grafik memakai versi diterima.

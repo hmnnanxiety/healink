@@ -6,8 +6,6 @@ use App\Jobs\ImportVisits;
 Route::view('/login', 'login')->name('login');
 Route::post('/login', function (Request $r) {
 
-Route::view('/login', 'login')->name('login');
-
     $validated = $r->validate([
         'email' => 'required|email',
         'password' => 'required|string',

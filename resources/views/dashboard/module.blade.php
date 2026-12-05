@@ -173,10 +173,9 @@
 
 @section('content')
 
-<div class="module-header">
-    <h1>{{ $module['title'] }}</h1>
-    <p>{{ $module['description'] }}</p>
-</div>
+<x-page-heading :title="$module['title']">
+    {{ $module['description'] }}
+</x-page-heading>
 
 <x-dashboard-filter
     :page="$page"

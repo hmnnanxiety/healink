@@ -37,11 +37,11 @@
         <div class="hl-dashboard-filter">
 
             <div>
-                <label class="hl-label">
+                <label for="filter-facility" class="hl-label">
                     Puskesmas
                 </label>
 
-                <select class="hl-input" name="facility">
+                <select class="hl-input" id="filter-facility" name="facility">
 
                     @if(auth()->user()->role !== 'petugas')
                         <option value="">
@@ -64,9 +64,9 @@
             </div>
 
             <div>
-                <label class="hl-label">Tahun</label>
+                <label for="filter-year" class="hl-label">Tahun</label>
 
-                <select class="hl-input" name="year">
+                <select class="hl-input" id="filter-year" name="year">
 
                     <option value="">Semua Tahun</option>
 
@@ -85,16 +85,16 @@
             </div>
 
             <div>
-                <label class="hl-label">Bulan</label>
+                <label for="filter-month" class="hl-label">Bulan</label>
 
-                <select class="hl-input" name="month">
+                <select class="hl-input" id="filter-month" name="month">
 
                     <option value="">Semua Bulan</option>
 
                     @foreach(config('healink.months') as $key => $month)
 
                         <option value="{{ $key }}"
-                            @selected(request('month') === $key)>
+                            @selected(request('month') === (string) $key)>
 
                             {{ $month }}
 

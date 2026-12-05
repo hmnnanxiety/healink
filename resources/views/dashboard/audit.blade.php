@@ -57,7 +57,7 @@
 
     .mutu-tab:hover {
         background: #B5E9EC;
-        border-color: #0D9499;
+        border-color: var(--primary-hover);
     }
 
     .mutu-tab.active {
@@ -104,7 +104,7 @@
 .audit-kpi-value {
     font-size: 32px;
     font-weight: 700;
-    color: #0D9499;
+    color: var(--primary-hover);
     margin-bottom: 8px;
 }
 
@@ -148,7 +148,7 @@
 
 .audit-indicator-value {
     font-weight: 700;
-    color: #0D9499;
+    color: var(--primary-hover);
 }
 
 .audit-progress-track {
@@ -220,12 +220,12 @@
 .audit-group-row td {
     background: #F7FAF7;
     font-weight: 700;
-    color: #0D9499;
+    color: var(--primary-hover);
 }
 
 .audit-percentage {
     font-weight: 700;
-    color: #0D9499;
+    color: var(--primary-hover);
 }
 
 .audit-table-note {
@@ -239,14 +239,9 @@
 
 @section('content')
 
-<div class="audit-header">
-    <h1>Audit Rekam Medis</h1>
-
-    <p>
-        Pantau keterisian dokumentasi rekam medis
-        berdasarkan laporan puskesmas yang diterima.
-    </p>
-</div>
+<x-page-heading title="Audit Rekam Medis">
+    Pantau keterisian dokumentasi rekam medis berdasarkan laporan puskesmas yang diterima.
+</x-page-heading>
 
 <x-dashboard-filter
     page="audit"
@@ -464,7 +459,7 @@ $indicators = $audit['indicators'] ?? [];
         dokumentasi rekam medis.
     </p>
 
-    <div class="audit-table-wrapper">
+    <div class="audit-table-wrapper" role="region" aria-label="Rincian audit" tabindex="0">
 
         <table class="audit-detail-table">
 

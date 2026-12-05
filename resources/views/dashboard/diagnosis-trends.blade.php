@@ -13,8 +13,10 @@
     data-labels="{{ json_encode(array_keys($group['months'])) }}"
     data-series="{{ json_encode(['Total kelompok' => array_map('array_sum', array_values($group['months']))] + array_map(fn ($code) => array_map(fn ($month) => $month[$code] ?? 0, array_values($group['months'])), array_combine(array_keys($group['codes']), array_keys($group['codes'])))) }}"></canvas>
 @endif
+<x-table-scroll label="Jumlah diagnosis per bulan">
 <table><thead><tr><th>Bulan</th><th>Total kelompok</th>@foreach($group['codes'] as $code=>$total)<th>{{ $code }}</th>@endforeach</tr></thead>
 <tbody>@foreach($group['months'] as $period=>$counts)<tr><th>{{ $period }}</th><td>{{ array_sum($counts) }}</td>@foreach($group['codes'] as $code=>$total)<td>{{ $counts[$code] ?? 0 }}</td>@endforeach</tr>@endforeach</tbody></table>
+</x-table-scroll>
 </details>@empty <p>Belum ada diagnosis terpetakan pada periode ini.</p>@endforelse
 </section>
 @push('scripts')

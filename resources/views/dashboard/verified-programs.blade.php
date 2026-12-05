@@ -10,11 +10,13 @@
     $nutrition = DB::table('nutrition_reports')->whereIn('facility', $scope)->orderByDesc('period')->get()->filter($periodFilter);
     $maternal = DB::table('maternal_reports')->whereIn('facility', $scope)->orderByDesc('period')->get()->filter($periodFilter);
 @endphp
-<section class="hl-card"><h2>Akreditasi Puskesmas</h2><table><thead><tr><th>Puskesmas</th><th>Status</th><th>Masa berlaku</th><th>Sumber</th></tr></thead><tbody>
+<section class="hl-card"><h2>Akreditasi Puskesmas</h2><x-table-scroll label="Akreditasi Puskesmas">
+<table><thead><tr><th>Puskesmas</th><th>Status</th><th>Masa berlaku</th><th>Sumber</th></tr></thead><tbody>
 @foreach($scope as $facility)
 @php($entry = $ratings->get($facility))
 <tr><td>{{ config("healink.facilities.$facility", $facility) }}</td><td>{{ $entry->rating ?? config("wilayah.akreditasi.$facility", 'Belum tersedia') }}</td><td>{{ $entry ? "$entry->valid_from – $entry->valid_until" : 'Belum terverifikasi' }}</td><td>{{ $entry->source ?? 'Data historis' }}</td></tr>
-@endforeach</tbody></table></section>
+@endforeach</tbody></table>
+</x-table-scroll></section>
 <section class="hl-card"><h2>Stunting dan gizi</h2>
 @forelse($nutrition as $row)
 <p>{{ $row->facility }} · {{ $row->period }} · {{ $row->stunted }} dari {{ $row->measured }} balita terukur · {{ $row->measured ? number_format(100*$row->stunted/$row->measured,1,',','.') . '%' : 'Persentase belum dapat dihitung' }} · {{ $row->source }}</p>

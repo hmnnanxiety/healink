@@ -9,13 +9,7 @@
     $chartId = 'chart-' . \Illuminate\Support\Str::uuid();
 @endphp
 
-<div style="
-    background: #FFFFFF;
-    border: 1px solid #E2EBEF;
-    border-radius: 16px;
-    padding: 24px;
-    margin-bottom: 24px;
-">
+<div class="hl-card chart-card">
     <h3 style="margin: 0 0 24px; color: #1E3A43;">
         {{ $title }}
     </h3>
@@ -29,6 +23,14 @@
             <canvas id="{{ $chartId }}" role="img" aria-label="{{ $title }}"></canvas>
         </div>
 
+        <details class="chart-values">
+            <summary>Lihat data {{ $title }}</summary>
+            <dl>
+                @foreach ($items as $label => $value)
+                    <div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
+                @endforeach
+            </dl>
+        </details>
         <script>
             (() => {
                 const canvas = document.getElementById(@json($chartId));
@@ -73,6 +75,7 @@
 
                     options: {
                         responsive: true,
+                        animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : undefined,
                         maintainAspectRatio: false,
 
                         indexAxis: horizontal ? 'y' : 'x',

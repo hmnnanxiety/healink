@@ -86,7 +86,7 @@
     }
 
     .quality-kpi-value {
-        color: #0D9499;
+        color: var(--primary-hover);
         font-size: 32px;
         font-weight: 700;
         margin: 12px 0 6px;
@@ -268,7 +268,7 @@
 .quality-donut-value {
     font-size: 32px;
     font-weight: 700;
-    color: #0D9499;
+    color: var(--primary-hover);
 }
 
 .quality-legend-item {
@@ -352,7 +352,7 @@
     padding: 6px 10px;
     border-radius: 6px;
     background: #E6F7F8;
-    color: #0D9499;
+    color: var(--primary-hover);
 }
 
 .quality-finding.review .quality-finding-status {
@@ -382,15 +382,9 @@
 }
 </style>
 
-<div class="quality-header">
-    <h1>Kualitas Data</h1>
-
-    <p>
-        Monitoring keterisian, pemetaan referensi,
-        cakupan periode, dan ketersediaan data
-        pelaporan puskesmas.
-    </p>
-</div>
+<x-page-heading title="Kualitas Data">
+    Monitoring keterisian, pemetaan referensi, cakupan periode, dan ketersediaan data pelaporan puskesmas.
+</x-page-heading>
 
 <x-dashboard-filter
     page="quality"
@@ -707,7 +701,7 @@ $infoCount = count(array_filter(
         referensi pada data sumber.
     </p>
 
-    <div class="quality-table-wrapper">
+    <div class="quality-table-wrapper" role="region" aria-label="Rincian kualitas data" tabindex="0">
 
         <table class="quality-table">
 
@@ -1006,7 +1000,7 @@ $infoCount = count(array_filter(
 
             <div
                 class="quality-finding-summary-value"
-                style="color: #0D9499;"
+                style="color: var(--primary-hover);"
             >
                 {{ $infoCount }}
             </div>

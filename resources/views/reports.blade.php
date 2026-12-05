@@ -5,24 +5,6 @@
 
 @push('styles')
 <style>
-    .welcome-banner {
-        background: linear-gradient(120deg, #0D9499, #4ABEC3);
-        color: white;
-        padding: 32px;
-        border-radius: 20px;
-        margin-bottom: 28px;
-    }
-
-    .welcome-banner h1 {
-        margin: 0 0 8px;
-        font-size: 28px;
-    }
-
-    .welcome-banner p {
-        margin: 0;
-        opacity: .95;
-    }
-
     .section-heading {
         margin: 28px 0 16px;
         font-size: 22px;
@@ -48,7 +30,7 @@
     }
 
     .stat-caption {
-        font-size: 12px;
+        font-size: .875rem;
         color: var(--text-secondary);
     }
 
@@ -117,7 +99,7 @@
         display: inline-block;
         padding: 5px 12px;
         border-radius: 20px;
-        font-size: 12px;
+        font-size: .875rem;
         font-weight: 600;
         white-space: nowrap;
     }
@@ -158,7 +140,7 @@
 
     .report-note {
         margin-top: 8px;
-        font-size: 12px;
+        font-size: .875rem;
         color: var(--text-secondary);
         white-space: pre-wrap;
     }
@@ -296,32 +278,15 @@
 {{-- WELCOME BANNER --}}
 
 <section class="welcome-banner">
-
-    <h1>Selamat datang di HEALINK!</h1>
-
-    @if($user->role === 'petugas')
-        <p>
-            {{ $facilityName }} —
-            Kelola pelaporan kunjungan bulanan dengan mudah.
-        </p>
-    @else
-        <p>
-            Pantau pelaporan dan analitik pelayanan
-            kesehatan puskesmas.
-        </p>
-    @endif
-
+    <div>
+        <h1>{{ $user->role === 'petugas' ? 'Pelaporan bulanan Puskesmas' : 'Monitoring laporan Puskesmas' }}</h1>
+        <p>{{ $user->role === 'petugas' ? $facilityName : 'Dinas Kesehatan Kabupaten Kulon Progo' }}</p>
+        <a class="hl-button" href="{{ $user->role === 'petugas' ? '#pelaporan' : '#riwayat' }}">{{ $user->role === 'petugas' ? 'Unggah laporan' : 'Lihat riwayat laporan' }}</a>
+    </div>
+    <img src="{{ asset('healink/images/imgIlustrasiKesehatanHealink.png') }}" width="592" height="444" alt="">
 </section>
 
-{{-- ERROR MESSAGE --}}
 
-@if($errors->any())
-    <div class="hl-error" role="alert">
-        @foreach($errors->all() as $error)
-            <div>{{ $error }}</div>
-        @endforeach
-    </div>
-@endif
 
 {{-- RINGKASAN --}}
 
@@ -349,9 +314,7 @@
                         @foreach($facilities as $f)
                             <option value="{{ $f }}"
                                 @selected(request('facility') === $f)>
-                                {{ $f === 'kokap-ii'
-                                    ? 'Puskesmas Kokap II'
-                                    : $f }}
+                                {{ config('healink.facilities.'.$f, $f) }}
                             </option>
                         @endforeach
 
@@ -454,7 +417,7 @@
                 <div>
                     <strong>{{ $v->period }}</strong>
                     <br>
-                    <small>{{ $v->facility }}</small>
+                    <small>{{ config('healink.facilities.'.$v->facility, $v->facility) }}</small>
                 </div>
 
                 <div class="trend-track">
@@ -533,10 +496,10 @@
 
             @csrf
 
-            <label class="hl-label">Puskesmas</label>
+            <label class="hl-label" for="upload-facility">Puskesmas</label>
 
             <input class="hl-input"
-                   value="{{ $facilityName }}"
+                   id="upload-facility" value="{{ $facilityName }}"
                    readonly
                    style="background:var(--subtle)">
 
@@ -574,7 +537,7 @@
                 <input type="file"
                        name="backup"
                        aria-label="File backup kunjungan"
-                       accept=".gz,.sql.gz"
+                       accept=".sql.gz"
                        required>
 
             </div>
@@ -635,18 +598,18 @@
 
     <div class="hl-card">
 
-        <div class="table-wrapper">
+        <div class="table-wrapper" role="region" aria-label="Riwayat laporan" tabindex="0">
 
             <table class="report-table">
 
                 <thead>
                     <tr>
-                        <th>Puskesmas</th>
-                        <th>Periode</th>
-                        <th>Kunjungan</th>
-                        <th>Tanggal Unggah</th>
-                        <th>Status</th>
-                        <th>Aksi</th>
+                        <th scope="col">Puskesmas</th>
+                        <th scope="col">Periode</th>
+                        <th scope="col">Kunjungan</th>
+                        <th scope="col">Tanggal Unggah</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Aksi</th>
                     </tr>
                 </thead>
 
@@ -720,7 +683,8 @@
 
                                     @csrf
 
-                                    <textarea class="hl-input"
+                                    <label for="revision-{{ $v->id }}">Catatan revisi</label>
+                                    <textarea id="revision-{{ $v->id }}" class="hl-input"
                                               name="note"
                                               aria-label="Catatan revisi"
                                               placeholder="Catatan revisi"
@@ -742,11 +706,11 @@
     <span class="upload-spinner"
           aria-hidden="true"></span>
 
-    <span style="color:#0D9499;font-size:13px;">
+    <span style="color:var(--primary-hover);font-size:13px;">
         Memproses data ETL...
     </span>
 
-    <p style="font-size:12px;color:#3B5E68;">
+    <p style="font-size:.875rem;color:#3B5E68;">
         Status diperbarui secara otomatis.
     </p>
 
@@ -897,7 +861,7 @@
                 detail.textContent =
                     'Membuka riwayat pemrosesan laporan...';
 
-                window.location.replace('/?page=beranda&uploaded=1#riwayat');
+                window.location.replace(@js(url('/')) + '?page=beranda&uploaded=1#riwayat');
 
                 return;
 
@@ -953,7 +917,7 @@
                 const id = row.dataset.version;
 
                 const response = await fetch(
-                    '/versions/' + encodeURIComponent(id) + '/status',
+                    @js(url('/versions')) + '/' + encodeURIComponent(id) + '/status',
                     {
                         headers: {
                             'Accept': 'application/json'

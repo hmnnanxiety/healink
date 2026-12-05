@@ -21,5 +21,44 @@ class ReportingTest extends TestCase {
         $this->actingAs($reviewer)->post("/versions/$v->id/accept")->assertRedirect('/');
         $this->get('/')->assertOk()->assertSee('2 kunjungan');
     }
-}
 
+    public function test_revision_preserves_the_first_version_and_requires_another_review(): void
+    {
+        config(['queue.default' => 'sync']);
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-06'));
+        $officer = User::factory()->create(['role' => 'petugas', 'facility' => 'kokap-ii']);
+        $reviewer = User::factory()->create(['role' => 'dinkes']);
+        $reportId = DB::table('reports')->insertGetId(['facility' => 'kokap-ii', 'period' => '2026-07']);
+        $originalId = DB::table('report_versions')->insertGetId([
+            'report_id' => $reportId, 'status' => 'review', 'checksum' => str_repeat('a', 64),
+        ]);
+        $action = "/versions/$originalId/revise";
+        $this->actingAs($reviewer)->post($action, ['note' => ''])->assertSessionHasErrors('note');
+        $this->post($action, ['note' => 'Periksa cakupan bulan Juli.'])->assertRedirect('/');
+        $this->actingAs($officer)->get('/')->assertOk()->assertSee('Periksa cakupan bulan Juli.');
+        $sql = "CREATE TABLE `visits` (
+  `id` int,
+  `patient_id` text,
+  `tanggal` date
+);
+"
+            ."INSERT INTO `visits` VALUES (1,'P1','2026-07-01'),(2,'P1','2026-07-31');
+"
+            ."CREATE TABLE `healthcenters` (
+  `puskesmas` text
+);
+INSERT INTO `healthcenters` VALUES ('KOKAP II');
+";
+        $this->post('/upload', [
+            'period' => '2026-07',
+            'backup' => UploadedFile::fake()->createWithContent('revisi.sql.gz', gzencode($sql)),
+        ])->assertRedirect('/');
+        $latest = DB::table('report_versions')->where('report_id', $reportId)->latest('id')->first();
+        $this->assertNotEquals($originalId, $latest->id);
+        $this->assertSame('ready', $latest->status);
+        $this->assertDatabaseHas('report_versions', ['id' => $originalId, 'status' => 'revision']);
+        $this->post("/versions/$latest->id/submit")->assertRedirect('/');
+        $this->actingAs($reviewer)->post("/versions/$latest->id/accept")->assertRedirect('/');
+        $this->get('/')->assertOk()->assertSee('2 kunjungan');
+    }
+}

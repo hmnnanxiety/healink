@@ -128,13 +128,9 @@
 
 @section('content')
 
-<div class="patient-header">
-    <h1>Analitik Pasien</h1>
-    <p>
-        Pantau karakteristik demografi dan
-        kepesertaan berdasarkan data kunjungan.
-    </p>
-</div>
+<x-page-heading title="Analitik Pasien">
+    Pantau karakteristik demografi dan kepesertaan berdasarkan data kunjungan.
+</x-page-heading>
 
 <x-dashboard-filter
     page="pasien"
