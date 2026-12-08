@@ -6,7 +6,10 @@ use App\Jobs\ImportVisits;
 Route::view('/login','login')->name('login');
 Route::post('/login',function(Request $r){
     $credentials=$r->validate(['email'=>'required|email','password'=>'required|string']);
-    if (!Auth::attempt($credentials)) return back()->withErrors(['email'=>'Login gagal.']);
+    if ($r->filled('access')) {
+        $credentials['role']=$r->validate(['access'=>'in:dinkes,petugas,admin'])['access'];
+    }
+    if (!Auth::attempt($credentials)) return back()->withInput($r->only('access','email'))->withErrors(['email'=>'Periksa jenis akses, email, dan kata sandi.']);
     $r->session()->regenerate();
     return redirect('/');
 })->middleware('throttle:6,1');
@@ -62,4 +65,5 @@ Route::middleware('auth')->group(function(){
         return redirect('/');
     });
 });
+
 
