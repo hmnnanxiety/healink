@@ -71,6 +71,7 @@ Route::middleware('auth')->post('/mutu/data/{kind}', function (Request $request,
         abort_if($data['period'] > now('Asia/Jakarta')->format('Y-m'), 422);
         $table = $kind === 'kia' ? 'maternal_reports' : 'nutrition_reports';
         $keys = ['facility','period'];
+        $data['daily_counts'] = null;
     }
     DB::table($table)->upsert([$data + ['verified_by'=>$request->user()->id]], $keys);
     return back();

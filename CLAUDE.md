@@ -1,3 +1,23 @@
+# HEALINK — Aturan implementasi
+
+## Arsitektur
+
+- Gunakan Laravel dan MySQL untuk persistensi, Blade untuk rendering, Tailwind CSS v4 untuk gaya, serta Alpine.js untuk interaksi UI lokal. Pertahankan aturan bisnis, otorisasi, validasi, filter, urutan, dan agregasi di server. Gunakan migration, Eloquent/Query Builder, Form Request, dan policy sesuai konvensi repo.
+- Baca [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) sebelum mengerjakan UI. Pakai token dari [resources/css/app.css](resources/css/app.css) melalui utility Tailwind yang mengacu pada token atau `var(--...)`. Hex, RGB literal dan palet vendor dilarang di kode UI baru. Definisikan perubahan warna di token, lalu perbarui spesifikasinya.
+- Card, table, badge, button dan modal wajib berupa komponen Blade reusable di `resources/views/components/ui/` (mis. `<x-ui.card>`). Gunakan props untuk varian dan slot untuk konten, aksi serta judul. Reuse komponen yang sesuai dan migrasikan bertahap bila halaman lama masih memakai implementasi terdahulu.
+
+## App shell
+
+- Gunakan `resources/views/layouts/app.blade.php` untuk halaman baru. Wrapper wajib `flex h-screen overflow-hidden`. Kolom sebelah kanan wajib `flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden`.
+- Sidebar `<aside>` wajib `shrink-0 h-full overflow-y-auto` dan berada di luar kontainer scroll halaman. Scroll konten tidak menggeser sidebar. Overflow sidebar hanya untuk navigasi yang lebih panjang dari viewport. Topbar di luar `<main>` dan `shrink-0`.
+- `<main>` adalah satu-satunya kontainer scroll vertikal konten halaman. Gunakan `min-h-0 min-w-0 flex-1 overflow-y-auto`. Tabel lebar dapat memiliki scroll horizontal lokal. Gunakan drawer dengan pengembalian fokus untuk navigasi tablet/ponsel.
+- Sediakan section Blade `title`, `sidebar`, `topbar` dan `content`. Section `topbar` dapat menambah kontrol mobile dan akun. Halaman dashboard lama memakai jalur kompatibilitas sementara. Saat memigrasikannya, alihkan seluruh shell halaman ke section baru sekaligus.
+
+## Grafik dan tabel
+
+- Grafik baru wajib memakai **ApexCharts via Alpine.js**. Saat komponen dipasang, baca nilai `getComputedStyle(this.$el).getPropertyValue('--color-chart-primary').trim()` dan variabel seri lain dari stylesheet. Terapkan juga token ke grid. Inisialisasi chart sekali, perbarui instance saat data berubah, lalu panggil `destroy()` saat komponen dilepas. Tampilkan sumber, satuan dan keadaan data, serta gunakan label untuk membedakan seri.
+- Tabel data wajib memakai paginasi server-side Laravel. Terapkan filter dan pengurutan ke query, panggil `paginate(...)->withQueryString()`, dan render `{{ $items->links() }}`. Gunakan urutan stabil dan nama parameter halaman terpisah jika satu layar memiliki beberapa paginator.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 

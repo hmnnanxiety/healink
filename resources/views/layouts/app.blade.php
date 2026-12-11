@@ -1,280 +1,79 @@
-
-<!DOCTYPE html>
+@php
+    $pageTitle = trim($__env->yieldContent('title', 'Dashboard'));
+@endphp
+@php
+    $shellUser = \Illuminate\Support\Facades\Auth::user();
+    $shellSubtitle = trim($__env->yieldContent('subtitle', match ($shellUser?->role) {
+        'petugas' => 'Petugas Puskesmas',
+        'dinkes' => 'Dinkes',
+        'admin' => 'Admin HEALINK',
+        default => '',
+    }));
+@endphp
+<!doctype html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>@yield('title', 'Dashboard') | HEALINK</title>
-
-    <link rel="stylesheet"
-          href="{{ asset('healink/css/design-system.css') }}">
-
-    <style>
-        .dashboard-layout {
-            display: grid;
-            grid-template-columns: 260px minmax(0, 1fr);
-            min-height: 100vh;
-        }
-
-        .sidebar {
-            background: var(--surface);
-            border-right: 1px solid var(--subtle);
-            padding: 28px 20px;
-            display: flex;
-            flex-direction: column;
-            position: sticky;
-            top: 0;
-            height: 100vh;
-            overflow-y: auto;
-        }
-
-        .sidebar-brand {
-            font-size: 28px;
-            font-weight: 800;
-            color: var(--primary-hover);
-            letter-spacing: 1px;
-        }
-
-        .sidebar-tagline {
-            font-size: 10px;
-            color: var(--text-secondary);
-            margin-bottom: 36px;
-        }
-
-        .menu-label {
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--text-secondary);
-            letter-spacing: 1px;
-            margin: 20px 12px 10px;
-        }
-
-        .nav-link {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px 16px;
-            margin-bottom: 5px;
-            color: var(--text-primary);
-            border-radius: 10px;
-            font-weight: 500;
-        }
-
-        .nav-link:hover,
-        .nav-link.active {
-            background: var(--accent);
-            color: var(--text-primary);
-        }
-
-        .sidebar-bottom {
-            margin-top: auto;
-            padding-top: 24px;
-        }
-
-        .logout-button {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid var(--border);
-            background: white;
-            border-radius: 8px;
-            color: var(--text-primary);
-        }
-
-        .main-area {
-            min-width: 0;
-        }
-
-        .navbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: var(--surface);
-            padding: 18px 32px;
-            border-bottom: 1px solid var(--subtle);
-        }
-
-        .profile {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .avatar {
-            width: 42px;
-            height: 42px;
-            display: grid;
-            place-items: center;
-            background: var(--accent);
-            border-radius: 50%;
-            font-weight: 700;
-        }
-
-        .profile-role {
-            font-weight: 600;
-        }
-
-        .profile-email {
-            font-size: 11px;
-            color: var(--text-secondary);
-        }
-
-        .main-content {
-            padding: 32px;
-        }
-
-        @media (max-width: 768px) {
-            .dashboard-layout {
-                grid-template-columns: 1fr;
-            }
-
-            .sidebar {
-                position: static;
-                height: auto;
-            }
-
-            .navbar,
-            .main-content {
-                padding: 20px;
-            }
-        }
-    </style>
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $pageTitle }} · HEALINK</title>
+    @fonts('inter')
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
-<script src="{{ asset('healink/js/chart.umd.js') }}"></script>
-<link rel="stylesheet" href="{{ asset('healink/maps/leaflet.css') }}">
-<script src="{{ asset('healink/js/leaflet.js') }}"></script>
 </head>
+<body class="healink-shell m-0 bg-canvas font-sans text-ink">
+    <a href="#utama" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-healink-8 focus:bg-surface focus:p-2">
+        Lewati ke konten
+    </a>
 
-<body>
+    <div class="flex h-screen overflow-hidden bg-(image:--healink-shell-background)" x-data="healinkShell">
+        <aside aria-label="Sidebar HEALINK" class="healink-rail hidden h-screen w-shell-rail shrink-0 flex-col justify-between gap-3 bg-shell-rail p-4 lg:flex"
+                :class="{ 'is-collapsed': collapsed }">
+            <x-ui.shell-navigation :page="$page ?? null" :user="$shellUser">@yield('sidebar')</x-ui.shell-navigation>
+            <x-ui.button variant="outline" class="rail-toggle" x-on:click="toggleRail()" aria-label="Ubah lebar sidebar" x-bind:aria-expanded="String(!collapsed)">
+                <span aria-hidden="true">⇔</span><span class="rail-label">Ringkas menu</span>
+            </x-ui.button>
+        </aside>
 
-<div class="dashboard-layout">
+        <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip">
+            <header class="healink-topbar mx-4 mt-4 flex h-shell-topbar shrink-0 items-center justify-between gap-3 rounded-healink-18 border border-shell-line bg-surface px-3 sm:px-shell-topbar-x md:mx-6 lg:mt-shell-top lg:mr-shell-right lg:ml-shell-left">
+                <div class="flex min-w-0 items-center gap-3">
+                    <x-ui.button variant="ghost" size="sm" class="lg:hidden" aria-label="Buka menu navigasi" aria-haspopup="dialog"
+                                 aria-controls="healink-navigation" commandfor="healink-navigation" command="show-modal"
+                                 x-on:click.prevent="openNavigation()">
+                        <span class="grid gap-1" aria-hidden="true">
+                            <span class="h-0.5 w-5 bg-current"></span>
+                            <span class="h-0.5 w-5 bg-current"></span>
+                            <span class="h-0.5 w-5 bg-current"></span>
+                        </span>
+                    </x-ui.button>
+                    <div class="min-w-0">
+                        <h1 class="line-clamp-2 text-h3 sm:text-h2">{{ $pageTitle }}</h1>
+                        @if ($shellSubtitle)
+                            <p class="truncate text-caption text-ink-muted sm:text-small" title="{{ $shellSubtitle }}">{{ $shellSubtitle }}</p>
+                        @endif
+                    </div>
+                </div>
+                @yield('topbar')
+                <time class="shell-clock" aria-label="Waktu Indonesia Barat" x-text="clock">{{ now('Asia/Jakarta')->locale('id')->translatedFormat('l, d F Y · H:i:s') }} WIB</time>
+                <x-ui.shell-account :user="$shellUser" :versions="$versions ?? null" />
+            </header>
 
-    <aside class="sidebar">
-
-        <div class="sidebar-brand">HEALINK</div>
-
-        <div class="sidebar-tagline">
-            Connecting Health, Empowering Care.
+            <main id="utama" tabindex="-1" class="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-5 pb-4 md:px-6 lg:pr-shell-right lg:pb-shell-bottom lg:pl-shell-left">
+                @yield('content')
+            </main>
         </div>
 
-        <div class="menu-label">MENU UTAMA</div>
-
-        
-<nav>
-    @php
-        $menus = [
-            'beranda' => 'Beranda',
-            'ringkasan' => 'Ringkasan',
-            'pasien' => 'Pasien',
-            'wilayah' => 'Wilayah',
-            'layanan' => 'Penyakit dan Layanan',
-            'mutu' => 'Program dan Mutu',
-        ];
-    @endphp
-
-    @foreach($menus as $key => $label)
-    @php
-    $menuParams = ['page' => $key];
-
-    if ($key !== 'beranda') {
-        $menuParams = array_merge(
-            $menuParams,
-            request()->only(['facility', 'year', 'month', 'period'])
-        );
-    }
-@endphp
-        <a
-            class="nav-link {{
-    (
-        request('page', 'beranda') === $key
-        || (
-    $key === 'mutu'
-    && in_array(request('page'), ['audit', 'quality'])
-)
-    ) ? 'active' : ''
-}}"
-            href="{{ url('/') . '?' . http_build_query($menuParams) }}"
-        >
-            {{ $label }}
-        </a>
-    @endforeach
-</nav>
-
-
-        <div class="menu-label">PELAPORAN</div>
-
-        <nav>
-            @if(auth()->user()->role === 'petugas')
-                <a class="nav-link" href="{{ url('/#pelaporan') }}">
-                    Pelaporan Bulanan
-                </a>
-            @endif
-
-            @if(auth()->user()->role === 'dinkes')
-                <a class="nav-link" href="{{ url('/#riwayat') }}">
-                    Pemeriksaan Laporan
-                </a>
-            @endif
-
-            <a class="nav-link" href="{{ url('/#riwayat') }}">
-                Riwayat Laporan
-            </a>
-        </nav>
-
-        <div class="sidebar-bottom">
-
-            <form method="POST" action="{{ url('/logout') }}">
-                @csrf
-
-                <button class="logout-button" type="submit">
-                    Keluar
-                </button>
+        <dialog id="healink-navigation" x-ref="navigation" aria-label="Menu HEALINK" x-on:click="closeOnBackdrop($event)"
+                class="healink-drawer m-0 h-full max-h-none w-shell-rail max-w-[calc(100%-2rem)] overflow-y-auto bg-shell-rail px-6 pt-4 pb-6 text-ink">
+            <form method="dialog" class="mb-4 flex justify-end">
+                <x-ui.button variant="ghost" size="sm" type="submit" autofocus>Tutup menu</x-ui.button>
             </form>
-
-        </div>
-
-    </aside>
-
-    <div class="main-area">
-
-        <header class="navbar">
-
-            <div>
-                Dashboard / @yield('title', 'Beranda')
-            </div>
-
-            <div class="profile">
-
-                <div class="avatar">
-                    {{ strtoupper(substr(auth()->user()->email, 0, 1)) }}
-                </div>
-
-                <div>
-                    <div class="profile-role">
-                        {{ auth()->user()->role === 'petugas'
-                            ? 'Petugas Puskesmas'
-                            : 'Dinas Kesehatan' }}
-                    </div>
-
-                    <div class="profile-email">
-                        {{ auth()->user()->email }}
-                    </div>
-                </div>
-
-            </div>
-
-        </header>
-
-        <main class="main-content">
-            @yield('content')
-        </main>
-
+            <x-ui.shell-navigation :page="$page ?? null" :user="$shellUser">
+                @yield('mobile-sidebar', $__env->yieldContent('sidebar'))
+            </x-ui.shell-navigation>
+        </dialog>
     </div>
 
-</div>
-
-@stack('scripts')
-
+    @stack('scripts')
 </body>
 </html>

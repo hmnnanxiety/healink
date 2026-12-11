@@ -7,13 +7,25 @@
 
 @php
     $mapId = 'map-' . \Illuminate\Support\Str::uuid();
+    $visibleDiagnoses = collect($diagnoses)
+        ->filter(fn ($rows, $name) =>
+            collect($items)->contains(
+                fn ($count, $key) =>
+                    strtoupper(trim($key)) === strtoupper(trim($name))
+                    && $count >= 10
+            )
+        )
+        ->all();
 @endphp
 <style>
+    #{{ $mapId }} path.leaflet-interactive:focus:not(:focus-visible) {
+        outline: none;
+    }
     .village-map-label {
         background: transparent;
         border: none;
         box-shadow: none;
-        color: #1E3A43;
+        color: var(--color-ink);
         font-size: 10px;
         font-weight: 600;
         text-shadow:
@@ -28,22 +40,22 @@
     }
 </style>
 
-<div class="hl-card" style="margin-bottom:24px;">
+<x-ui.card>
 
-    <h3 style="margin:0 0 8px;color:#1E3A43;">
+    <h2 class="text-h3" style="margin:0 0 8px;color:var(--color-ink);">
         {{ $title }}
-    </h3>
+    </h2>
 
-    <p style="color:#3B5E68;font-size:14px;">
-        Distribusi pasien unik berdasarkan kalurahan
-        di Kabupaten Kulon Progo.
+    <p style="color:var(--color-ink-muted);font-size:14px;">
+        Jumlah pasien unik dijumlahkan dari tiap laporan yang sesuai filter, berdasarkan kalurahan
+        di Kabupaten Kulon Progo. Pasien yang tercatat pada beberapa laporan dapat terhitung lebih dari sekali.
     </p>
 
     <div id="{{ $mapId }}"
          style="height:480px;
                 width:100%;
                 border-radius:12px;
-                background:#F7FAF7;
+                background:var(--color-canvas);
                 z-index:1;">
     </div>
 
@@ -51,18 +63,18 @@
                 gap:16px;margin-top:20px;font-size:12px;">
 
         @foreach([
-            '#E2EBEF' => 'Data tidak tersedia',
-            '#E6F7F8' => 'Rendah',
-            '#B5E9EC' => 'Sedang',
-            '#4ABEC3' => 'Tinggi',
-            '#0D9499' => 'Sangat tinggi',
+            'var(--color-surface-subtle)' => 'Data tidak tersedia',
+            'var(--color-info-surface)' => 'Rendah',
+            'var(--color-brand-accent)' => 'Sedang',
+            'var(--color-brand-primary)' => 'Tinggi',
+            'var(--color-brand-hover)' => 'Sangat tinggi',
         ] as $color => $label)
 
             <div style="display:flex;align-items:center;gap:6px;">
                 <span style="width:16px;height:16px;
                              border-radius:4px;
                              background:{{ $color }};
-                             border:1px solid #9FB7C2;">
+                             border:1px solid var(--color-line);">
                 </span>
 
                 {{ $label }}
@@ -72,33 +84,22 @@
 
     </div>
 
-    <p style="font-size:12px;color:#3B5E68;margin-top:12px;">
+    <p style="font-size:12px;color:var(--color-ink-muted);margin-top:12px;">
         Warna menunjukkan jumlah pasien relatif terhadap
         wilayah dengan jumlah pasien tertinggi.
         Sumber batas wilayah: Peta Nusa.
     </p>
 
-</div>
+</x-ui.card>
 
 <script>
 (() => {
 
     const villageData = @json($items);
-    const villageDiagnosisData = @json(
-    collect($diagnoses)
-        ->filter(fn ($rows, $name) =>
-            collect($items)->contains(
-                fn ($count, $key) =>
-                    strtoupper(trim($key)) === strtoupper(trim($name))
-                    && $count >= 10
-            )
-        )
-        ->all()
-);
-
-const districtNames = @json(config('wilayah.kapanewon', []));
-const facilityMapping = @json(config('wilayah.wilayah_kerja', []));
-const facilityNames = @json(config('healink.facilities', []));
+    const villageDiagnosisData = @json($visibleDiagnoses);
+const districtNames = @js(config('wilayah.kapanewon', []));
+const facilityMapping = @js(config('wilayah.wilayah_kerja', []));
+const facilityNames = @js(config('healink.facilities', []));
 @php
     $accreditations = config('wilayah.akreditasi', []);
     foreach (DB::table('facility_accreditations')->get() as $entry) {
@@ -154,20 +155,20 @@ const accreditationData = {{ Illuminate\Support\Js::from($accreditations) }};
 
             function getColor(value) {
 
-                if (value === null) return '#E2EBEF';
+                if (value === null) return 'var(--color-surface-subtle)';
 
                 const ratio = value / maxValue;
 
-                if (ratio > 0.75) return '#0D9499';
-                if (ratio > 0.50) return '#4ABEC3';
-                if (ratio > 0.25) return '#B5E9EC';
+                if (ratio > 0.75) return 'var(--color-brand-hover)';
+                if (ratio > 0.50) return 'var(--color-brand-primary)';
+                if (ratio > 0.25) return 'var(--color-brand-accent)';
 
-                return '#E6F7F8';
+                return 'var(--color-info-surface)';
             }
 
             function getStyle(feature) {
                 return {
-                    color: '#0D9499',
+                    color: 'var(--color-brand-hover)',
                     weight: 1.2,
                     fillColor: getColor(getCount(feature)),
                     fillOpacity: 0.85
@@ -199,7 +200,7 @@ const accreditationStatus =
                     const countText = count === null
                         ? 'Data belum tersedia'
                         : count.toLocaleString('id-ID') +
-                          ' pasien unik';
+                          ' pasien (jumlah per laporan)';
 
                     const tooltip = document.createElement('span');
 
@@ -212,11 +213,11 @@ const accreditationStatus =
                    const popup = document.createElement('div');
 
 popup.style.minWidth = '240px';
-popup.style.color = '#1E3A43';
+popup.style.color = 'var(--color-ink)';
 
 const heading = document.createElement('h3');
 heading.textContent = name;
-heading.style.color = '#0D9499';
+heading.style.color = 'var(--color-ink)';
 heading.style.margin = '0 0 4px';
 heading.style.fontSize = '20px';
 popup.appendChild(heading);
@@ -224,7 +225,7 @@ popup.appendChild(heading);
 const district = document.createElement('p');
 district.textContent = 'Kapanewon ' + districtName;
 district.style.margin = '0 0 12px';
-district.style.color = '#3B5E68';
+district.style.color = 'var(--color-ink-muted)';
 popup.appendChild(district);
 
 function addInfo(label, value) {
@@ -234,7 +235,7 @@ function addInfo(label, value) {
     const caption = document.createElement('div');
     caption.textContent = label;
     caption.style.fontSize = '11px';
-    caption.style.color = '#3B5E68';
+    caption.style.color = 'var(--color-ink-muted)';
 
     const content = document.createElement('div');
     content.textContent = value;
@@ -260,17 +261,17 @@ addInfo('Status akreditasi', accreditationStatus);
 
 const divider = document.createElement('hr');
 divider.style.border = 'none';
-divider.style.borderTop = '1px solid #E2EBEF';
+divider.style.borderTop = '1px solid var(--color-surface-subtle)';
 divider.style.margin = '12px 0';
 popup.appendChild(divider);
 
-addInfo('Jumlah pasien unik', countText);
+addInfo('Jumlah pasien per laporan', countText);
 
 const diagnosisTitle = document.createElement('h4');
 
 diagnosisTitle.textContent = 'Top 10 Diagnosis Penyakit';
 diagnosisTitle.style.margin = '16px 0 4px';
-diagnosisTitle.style.color = '#1E3A43';
+diagnosisTitle.style.color = 'var(--color-ink)';
 diagnosisTitle.style.fontSize = '14px';
 
 popup.appendChild(diagnosisTitle);
@@ -281,7 +282,7 @@ diagnosisSubtitle.textContent =
     'Jumlah kemunculan diagnosis';
 
 diagnosisSubtitle.style.fontSize = '11px';
-diagnosisSubtitle.style.color = '#3B5E68';
+diagnosisSubtitle.style.color = 'var(--color-ink-muted)';
 diagnosisSubtitle.style.marginBottom = '12px';
 
 popup.appendChild(diagnosisSubtitle);
@@ -303,7 +304,7 @@ if (diagnosisItems.length === 0) {
         'Data belum tersedia atau tidak memenuhi ambang privasi.';
 
     empty.style.fontSize = '12px';
-    empty.style.color = '#3B5E68';
+    empty.style.color = 'var(--color-ink-muted)';
 
     popup.appendChild(empty);
 
@@ -346,7 +347,7 @@ if (diagnosisItems.length === 0) {
             Number(value).toLocaleString('id-ID');
 
         diagnosisValue.style.fontSize = '11px';
-        diagnosisValue.style.color = '#0D9499';
+        diagnosisValue.style.color = 'var(--color-ink)';
 
         row.appendChild(diagnosisName);
         row.appendChild(diagnosisValue);
@@ -354,7 +355,7 @@ if (diagnosisItems.length === 0) {
         const track = document.createElement('div');
 
         track.style.height = '8px';
-        track.style.background = '#E2EBEF';
+        track.style.background = 'var(--color-surface-subtle)';
         track.style.borderRadius = '5px';
         track.style.overflow = 'hidden';
 
@@ -364,7 +365,7 @@ if (diagnosisItems.length === 0) {
         bar.style.width =
             (Number(value) / maxDiagnosis * 100) + '%';
 
-        bar.style.background = '#4ABEC3';
+        bar.style.background = 'var(--color-brand-primary)';
         bar.style.borderRadius = '5px';
 
         track.appendChild(bar);
@@ -384,7 +385,7 @@ if (diagnosisItems.length === 0) {
         'Diagnosis dengan kurang dari 10 pasien unik tidak ditampilkan.';
 
     privacyNote.style.fontSize = '10px';
-    privacyNote.style.color = '#3B5E68';
+    privacyNote.style.color = 'var(--color-ink-muted)';
     privacyNote.style.marginTop = '10px';
 
     popup.appendChild(privacyNote);

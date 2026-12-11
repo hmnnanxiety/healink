@@ -20,6 +20,11 @@ class User extends Authenticatable
             || ($this->role === 'petugas' && $this->quality_team && $this->facility
                 && ($facility === null || $this->facility === $facility));
     }
+    public function routeNotificationForMail(): string
+    {
+        return config('mail.test_to') ?: $this->email;
+    }
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 

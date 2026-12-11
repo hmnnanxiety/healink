@@ -16,6 +16,10 @@ Artisan::command('healink:user {email} {role} {--facility=}', function () {
     if (!filter_var($email,FILTER_VALIDATE_EMAIL) || !in_array($role,['petugas','dinkes','admin']) || ($role==='petugas' && !$facility)) {
         $this->error('Periksa email, peran, dan --facility untuk petugas.'); return 1;
     }
+    if ($role === 'petugas' && Illuminate\Support\Facades\DB::table('additional_facilities')->where(['slug'=>$facility,'active'=>false])->exists()) {
+        $this->error('Puskesmas nonaktif untuk penugasan baru.');
+        return 1;
+    }
     $password=$this->secret('Kata sandi (minimal 12 karakter)');
     if (strlen($password??'')<12) { $this->error('Kata sandi terlalu pendek.'); return 1; }
     $user=new App\Models\User;

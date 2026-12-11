@@ -3,16 +3,8 @@
 @section('title', 'Audit Rekam Medis')
 
 @php
-    $reports = $accepted->map(function ($version) {
-        return [
-            'facility' => $version->facility,
-            'period' => $version->period,
-            'data' => json_decode(
-                $version->analytics ?? 'null',
-                true
-            ),
-        ];
-    });
+    $report = \App\Services\QualitySummary::fromVersions($accepted, 'audit');
+
 @endphp
 
 @push('styles')
@@ -70,7 +62,6 @@
     }
 
     .audit-empty {
-        padding: 48px 20px;
         text-align: center;
         color: #3B5E68;
     }
@@ -89,10 +80,6 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 20px;
     margin-bottom: 24px;
-}
-
-.audit-kpi-card {
-    padding: 24px;
 }
 
 .audit-kpi-label {
@@ -118,10 +105,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 24px;
     margin-bottom: 24px;
-}
-
-.audit-component-card {
-    padding: 24px;
 }
 
 .audit-component-card h3 {
@@ -152,18 +135,21 @@
 }
 
 .audit-progress-track {
-    height: 12px;
+    display: block;
+    width: 100%;
+    height: 10px;
+    padding: 0;
+    border: 0;
     border-radius: 20px;
-    background: #E2EBEF;
+    background: var(--color-surface-subtle);
     overflow: hidden;
 }
 
 .audit-progress-bar {
+    display: block;
     height: 100%;
-    border-radius: 20px;
-    background: linear-gradient(
-        90deg, #0D9499, #4ABEC3
-    );
+    border-radius: inherit;
+    background: var(--color-brand-primary);
 }
 
 .audit-indicator-detail {
@@ -239,14 +225,13 @@
 
 @section('content')
 
-<div class="audit-header">
-    <h1>Audit Rekam Medis</h1>
+<x-ui.card class="audit-header">
 
     <p>
         Pantau keterisian dokumentasi rekam medis
         berdasarkan laporan puskesmas yang diterima.
     </p>
-</div>
+</x-ui.card>
 
 <x-dashboard-filter
     page="audit"
@@ -256,7 +241,10 @@
 
 <x-mutu-navigation active="audit" />
 
-@forelse($reports as $report)
+@if ($report)
+    @if ($report['missing'] > 0)
+        <p class="mb-4 text-small text-ink-muted">{{ $report['missing'] }} laporan belum memiliki hasil pemeriksaan ini.</p>
+    @endif
 
     @php
         $audit = $report['data']['audit'] ?? null;
@@ -297,20 +285,20 @@ $indicators = $audit['indicators'] ?? [];
 
     @if(!$audit)
 
-        <div class="hl-card audit-empty audit-card">
+        <x-ui.card class="audit-empty audit-card">
             <h3>Hasil audit belum tersedia</h3>
 
             <p>
                 Analytics laporan ini belum memiliki
                 hasil pemeriksaan audit rekam medis.
             </p>
-        </div>
+        </x-ui.card>
 
     @else
 
         <div class="audit-kpi-grid">
 
-    <div class="hl-card audit-kpi-card">
+    <x-ui.card class="audit-kpi-card">
         <div class="audit-kpi-label">
             Record Diperiksa
         </div>
@@ -325,9 +313,9 @@ $indicators = $audit['indicators'] ?? [];
         <div class="audit-kpi-caption">
             Record kunjungan
         </div>
-    </div>
+    </x-ui.card>
 
-    <div class="hl-card audit-kpi-card">
+    <x-ui.card class="audit-kpi-card">
         <div class="audit-kpi-label">
             Indikator Pemeriksaan
         </div>
@@ -339,9 +327,9 @@ $indicators = $audit['indicators'] ?? [];
         <div class="audit-kpi-caption">
             Elemen data rekam medis
         </div>
-    </div>
+    </x-ui.card>
 
-    <div class="hl-card audit-kpi-card">
+    <x-ui.card class="audit-kpi-card">
         <div class="audit-kpi-label">
             Komponen Audit
         </div>
@@ -353,9 +341,9 @@ $indicators = $audit['indicators'] ?? [];
         <div class="audit-kpi-caption">
             Kelompok pemeriksaan
         </div>
-    </div>
+    </x-ui.card>
 
-    <div class="hl-card audit-kpi-card">
+    <x-ui.card class="audit-kpi-card">
         <div class="audit-kpi-label">
             Status Audit
         </div>
@@ -367,7 +355,7 @@ $indicators = $audit['indicators'] ?? [];
         <div class="audit-kpi-caption">
             Versi {{ $audit['version'] ?? '-' }}
         </div>
-    </div>
+    </x-ui.card>
 
 </div>
 
@@ -377,7 +365,7 @@ $indicators = $audit['indicators'] ?? [];
 
     @foreach($auditGroups as $group => $fields)
 
-        <div class="hl-card audit-component-card">
+        <x-ui.card class="audit-component-card">
 
             <h3>{{ $group }}</h3>
 
@@ -409,16 +397,12 @@ $indicators = $audit['indicators'] ?? [];
 
                     @if($percentage !== null)
 
-                        <div class="audit-progress-track">
-
-                            <div
-                                class="audit-progress-bar"
-                                style="width: {{
-                                    max(0, min(100, $percentage))
-                                }}%"
-                            ></div>
-
-                        </div>
+                        @php
+                            $detail = $label.' · '.number_format($percentage, 2, ',', '.').'% lengkap ('.($indicator['complete'] ?? 0).' dari '.($indicator['total'] ?? 0).' catatan)';
+                        @endphp
+                        <button type="button" class="audit-progress-track chart-point" data-chart-detail="{{ $detail }}" aria-label="{{ $detail }}">
+                            <span class="audit-progress-bar" aria-hidden="true" style="width: {{ max(0, min(100, $percentage)) }}%"></span>
+                        </button>
 
                         <div class="audit-indicator-detail">
 
@@ -450,12 +434,12 @@ $indicators = $audit['indicators'] ?? [];
 
             @endforeach
 
-        </div>
+        </x-ui.card>
 
     @endforeach
 
 </div>
-<div class="hl-card audit-card">
+<x-ui.card class="audit-card">
 
     <h3>Detail Hasil Pemeriksaan</h3>
 
@@ -584,20 +568,20 @@ $indicators = $audit['indicators'] ?? [];
 
     </div>
 
-</div>
+</x-ui.card>
     @endif
 
-@empty
+@else
 
-    <div class="hl-card audit-empty">
+    <x-ui.card class="audit-empty">
         <h3>Belum ada data audit</h3>
 
         <p>
             Tidak terdapat laporan yang diterima
             pada puskesmas dan periode terpilih.
         </p>
-    </div>
+    </x-ui.card>
 
-@endforelse
+@endif
 
 @endsection

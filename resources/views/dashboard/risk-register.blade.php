@@ -1,6 +1,6 @@
 @include('dashboard.verified-programs')
-<section class="hl-card"><h2>Register risiko dan tindak lanjut</h2>
-<details><summary>Indikasi dari audit rekam medis</summary>
+<x-ui.card title="Register risiko dan tindak lanjut" class="risk-register">
+<details class="quality-panel"><summary>Indikasi dari audit rekam medis</summary>
 @foreach($accepted as $version)
     @foreach(data_get(json_decode($version->analytics ?? '{}', true), 'audit.indicators', []) as $field=>$indicator)
         @if(($indicator['incomplete'] ?? 0) > 0)
@@ -18,7 +18,7 @@
 @endphp
 @forelse($risks as $risk)
 @php($source = $accepted->firstWhere('id', $risk->report_version_id))
-<details><summary>{{ $risk->finding }} · {{ $source->facility }} · {{ $source->period }} · {{ $risk->status }}</summary>
+<details class="quality-panel"><summary><strong class="block">{{ $risk->finding }}</strong><span class="text-small">{{ config("healink.facilities.".$source->facility, $source->facility) }} · {{ $source->period }}</span> <x-ui.badge>{{ $risk->status }}</x-ui.badge></summary>
 @foreach(['process'=>'Proses','impact'=>'Dampak','controls'=>'Pengendalian','evidence'=>'Bukti','chronology'=>'Kronologi','contributors'=>'Faktor','completed_on'=>'Tanggal selesai','score_basis'=>'Dasar penilaian ulang'] as $field=>$label)
 @if($risk->$field)<p>{{ $label }} · {{ $risk->$field }}</p>@endif
 @endforeach
@@ -28,7 +28,9 @@
 @endforeach
 <p>Akar penyebab: {{ $risk->cause }}</p>
 @if($risk->severity)<p>RPN: {{ $risk->severity }} × {{ $risk->occurrence }} × {{ $risk->detection }} = {{ $risk->severity * $risk->occurrence * $risk->detection }}</p>@endif
-<p>{{ $risk->action }} · {{ $risk->owner }} · Target {{ $risk->deadline }}</p>
+<p><strong>Rencana tindak lanjut</strong><br>{{ $risk->action }}</p>
+<p><strong>Penanggung jawab</strong> · {{ $risk->owner }}</p>
+<p><strong>Target selesai</strong> · {{ $risk->deadline }}</p>
 <p>{{ $risk->evaluation }}</p>
 @if($risk->rca_method)<p>{{ $risk->rca_method }} · {{ $risk->rca_analysis }}</p>@endif
 @if($risk->residual_severity)<p>RPN setelah pengendalian: {{ $risk->residual_severity * $risk->residual_occurrence * $risk->residual_detection }}</p>@endif
@@ -49,7 +51,7 @@
 </details>
 @empty <p>Belum ada temuan terverifikasi untuk laporan yang dipilih.</p> @endforelse
 @if(auth()->user()->canManageRisks() && $accepted->isNotEmpty())
-<details id="risk-verification"><summary>Catat hasil verifikasi risiko</summary>
+<details class="quality-panel" id="risk-verification"><summary>Catat hasil verifikasi risiko</summary>
 <form method="POST" action="{{ url('mutu/risiko') }}">@csrf
 <label>Laporan sumber <select name="report_version_id">@foreach($accepted as $v)<option value="{{ $v->id }}">{{ $v->facility }} · {{ $v->period }}</option>@endforeach</select></label>
 @foreach(['finding'=>'Temuan terverifikasi','cause'=>'Akar penyebab (RCA)','action'=>'Rencana pengendalian','owner'=>'Penanggung jawab'] as $key=>$label)
@@ -61,7 +63,7 @@
 @endforeach
 <label>Target <input type="date" required name="deadline"></label><button>Simpan risiko</button></form></details>
 @endif
-</section>
+</x-ui.card>
 @push('scripts')
 <script>
 document.querySelectorAll('[data-risk-source]').forEach(button => button.addEventListener('click', () => {

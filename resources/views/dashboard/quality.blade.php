@@ -4,11 +4,7 @@
 @section('title', 'Kualitas Data')
 
 @php
-    $reports = $accepted->map(fn($r) => [
-        'facility' => $r->facility,
-        'period' => $r->period,
-        'data' => json_decode($r->analytics, true),
-    ]);
+    $report = \App\Services\QualitySummary::fromVersions($accepted, 'data_quality');
 
     $indicatorNames = [
         'patient_id' => 'ID Pasien',
@@ -48,11 +44,6 @@
     }
 
     .quality-note {
-        padding: 16px 20px;
-        background: #FFFFFF;
-        border: 1px solid #9FB7C2;
-        border-left: 4px solid #0D9499;
-        border-radius: 8px;
         color: #3B5E68;
         margin-bottom: 24px;
         line-height: 1.6;
@@ -69,14 +60,6 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 20px;
         margin-bottom: 24px;
-    }
-
-    .quality-kpi,
-    .quality-card {
-        background: #FFFFFF;
-        border: 1px solid #E2EBEF;
-        border-radius: 12px;
-        padding: 24px;
     }
 
     .quality-kpi-label {
@@ -173,10 +156,6 @@
     }
 
     .quality-empty {
-        background: #FFFFFF;
-        border: 1px solid #E2EBEF;
-        border-radius: 12px;
-        padding: 32px;
         text-align: center;
         color: #3B5E68;
     }
@@ -382,15 +361,14 @@
 }
 </style>
 
-<div class="quality-header">
-    <h1>Kualitas Data</h1>
+<x-ui.card class="quality-header">
 
     <p>
         Monitoring keterisian, pemetaan referensi,
         cakupan periode, dan ketersediaan data
         pelaporan puskesmas.
     </p>
-</div>
+</x-ui.card>
 
 <x-dashboard-filter
     page="quality"
@@ -400,15 +378,18 @@
 
 <x-mutu-navigation active="quality" />
 
-<div class="quality-note">
+<x-ui.card class="quality-note">
     <strong>Metode pemeriksaan:</strong>
     Indikator kualitas data dihitung secara otomatis
     berdasarkan hasil ETL. Hasil pemeriksaan masih
     bersifat draft dan tidak menggantikan validasi
     kualitas data maupun akurasi klinis oleh petugas.
-</div>
+</x-ui.card>
 
-@forelse($reports as $report)
+@if ($report)
+    @if ($report['missing'] > 0)
+        <p class="mb-4 text-small text-ink-muted">{{ $report['missing'] }} laporan belum memiliki hasil pemeriksaan ini.</p>
+    @endif
 
     @php
         $quality = $report['data']['data_quality'] ?? null;
@@ -530,7 +511,7 @@ foreach ($availability as $key => $status) {
             'title' => $analyticsNames[$key] ?? $key,
             'description' => $status === 'empty'
                 ? 'Kategori analitik tidak memiliki data tercatat.'
-                : 'Kategori analitik belum tersedia.',
+                : ($status === 'partial' ? 'Ketersediaan kategori berbeda antar laporan.' : 'Kategori analitik belum tersedia.'),
             'recommendation' =>
                 'Konfirmasi ketersediaan data dan relevansi indikator pada periode laporan.',
         ];
@@ -564,16 +545,16 @@ $infoCount = count(array_filter(
 
     @if(!$quality)
 
-        <div class="quality-empty">
+        <x-ui.card class="quality-empty">
             Hasil pemeriksaan kualitas data belum
             tersedia untuk laporan ini.
-        </div>
+        </x-ui.card>
 
     @else
 
         <div class="quality-kpi-grid">
 
-            <div class="quality-kpi">
+            <x-ui.card class="quality-kpi">
                 <div class="quality-kpi-label">
                     Total Record
                 </div>
@@ -585,9 +566,9 @@ $infoCount = count(array_filter(
                 <div class="quality-kpi-caption">
                     Record kunjungan tercatat
                 </div>
-            </div>
+            </x-ui.card>
 
-            <div class="quality-kpi">
+            <x-ui.card class="quality-kpi">
                 <div class="quality-kpi-label">
                     Ketersediaan Analitik
                 </div>
@@ -599,9 +580,9 @@ $infoCount = count(array_filter(
                 <div class="quality-kpi-caption">
                     Kategori analitik tersedia
                 </div>
-            </div>
+            </x-ui.card>
 
-            <div class="quality-kpi">
+            <x-ui.card class="quality-kpi">
                 <div class="quality-kpi-label">
                     Referensi Data
                 </div>
@@ -613,9 +594,9 @@ $infoCount = count(array_filter(
                 <div class="quality-kpi-caption">
                     Kategori referensi diperiksa
                 </div>
-            </div>
+            </x-ui.card>
 
-            <div class="quality-kpi">
+            <x-ui.card class="quality-kpi">
                 <div class="quality-kpi-label">
                     Cakupan Hari
                 </div>
@@ -625,13 +606,13 @@ $infoCount = count(array_filter(
                 </div>
 
                 <div class="quality-kpi-caption">
-                    Hari dengan kunjungan tercatat
+                    Hari dengan kunjungan tercatat, dijumlahkan per laporan
                 </div>
-            </div>
+            </x-ui.card>
 
         </div>
 
-        <div class="quality-card">
+        <x-ui.card class="quality-card">
 
             <h3>Profil Keterisian Data</h3>
 
@@ -695,10 +676,10 @@ $infoCount = count(array_filter(
                 otomatis dianggap tidak lengkap.
             </div>
 
-        </div>
+        </x-ui.card>
 
-        
-<div class="quality-card">
+
+<x-ui.card class="quality-card">
 
     <h3>Pemetaan Referensi Data</h3>
 
@@ -800,9 +781,9 @@ $infoCount = count(array_filter(
         belum menunjukkan kecocokan dengan polygon GIS.
     </p>
 
-</div>
+</x-ui.card>
 
-<div class="quality-card">
+<x-ui.card class="quality-card">
 
     <h3>Cakupan Periode Data</h3>
 
@@ -936,9 +917,9 @@ $infoCount = count(array_filter(
 
     @endif
 
-</div>
+</x-ui.card>
 
-        <div class="quality-card">
+        <x-ui.card class="quality-card">
 
             <h3>Ketersediaan Analitik</h3>
 
@@ -952,6 +933,7 @@ $infoCount = count(array_filter(
                         $statusLabel = match($status) {
                             'available' => 'Tersedia',
                             'empty' => 'Data kosong',
+                            'partial' => 'Berbeda antar laporan',
                             default => 'Belum tersedia',
                         };
                     @endphp
@@ -970,13 +952,13 @@ $infoCount = count(array_filter(
 
             </div>
 
-        </div>
+        </x-ui.card>
 
         <p class="quality-indicator-detail">
             Data Quality v{{ $quality['version'] ?? '—' }}
             | Metode pemeriksaan draft
-        
-<div class="quality-card">
+
+<x-ui.card class="quality-card">
 
     <h3>Temuan dan Rekomendasi</h3>
 
@@ -1055,7 +1037,7 @@ $infoCount = count(array_filter(
 
     @empty
 
-        <div class="quality-empty">
+        <x-ui.card class="quality-empty">
 
             <strong>
                 Tidak ada temuan dari aturan pemeriksaan aktif.
@@ -1066,7 +1048,7 @@ $infoCount = count(array_filter(
                 kualitas data telah terpenuhi.
             </p>
 
-        </div>
+        </x-ui.card>
 
     @endforelse
 
@@ -1077,19 +1059,19 @@ $infoCount = count(array_filter(
         maupun penilaian mutu klinis.
     </p>
 
-</div>
+</x-ui.card>
 
         </p>
 
     @endif
 
-@empty
+@else
 
-    <div class="quality-empty">
+    <x-ui.card class="quality-empty">
         Belum ada laporan diterima pada filter
         yang dipilih.
-    </div>
+    </x-ui.card>
 
-@endforelse
+@endif
 
 @endsection

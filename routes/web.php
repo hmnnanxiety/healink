@@ -2,6 +2,8 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth,DB,Route,Storage};
 use App\Jobs\ImportVisits;
+use App\Notifications\ReportStatusNotification;
+use Illuminate\Validation\Rule;
 
 Route::view('/login', 'login')->name('login');
 Route::post('/login', function (Request $r) {
@@ -47,8 +49,54 @@ Route::view('/login', 'login')->name('login');
 
 })->middleware('throttle:6,1');
 Route::middleware('auth')->group(function(){
+    Route::post('/admin/fasilitas', function (Request $request) {
+        abort_unless($request->user()->role === 'admin', 403);
+        $input = $request->validate(['name' => ['required', 'string', 'max:130']]);
+        $name = trim(preg_replace('/^(?:UPTD?\s+)?Puskesmas\b\s*/iu', '', $input['name']));
+        $slug = preg_replace('/-2$/', '-ii', \Illuminate\Support\Str::slug($name));
+        if ($slug === '' || strlen($slug) > 100 || isset(config('healink.facilities')[$slug])) {
+            return back()->withInput()->withErrors(['name' => 'Gunakan nama puskesmas yang valid dan belum terdaftar.']);
+        }
+        $district = $request->validate(['district' => ['nullable', Rule::in(array_values(config('wilayah.kapanewon'))) ]]);
+        $created = DB::table('additional_facilities')->insertOrIgnore(['slug' => $slug, 'name' => 'Puskesmas '.$name, 'district' => $district['district'] ?? null]);
+        if (!$created) {
+            return back()->withInput()->withErrors(['name' => 'Puskesmas sudah terdaftar.']);
+        }
+        return redirect('/?page=fasilitas')->with('facility_status', 'Puskesmas '.$name.' berhasil ditambahkan.');
+    });
+    Route::post('/admin/fasilitas/{slug}', function (Request $request, string $slug) {
+        abort_unless($request->user()->role === 'admin', 403);
+        $facilities = config('healink.facilities');
+        abort_unless(isset($facilities[$slug]), 404);
+        $data = $request->validate(['district' => ['required', Rule::in(array_values(config('wilayah.kapanewon')))], 'active' => ['required', 'boolean']]);
+        DB::table('additional_facilities')->upsert([['slug'=>$slug, 'name'=>$facilities[$slug]] + $data], ['slug'], ['district','active']);
+        return redirect('/?page=fasilitas')->with('facility_status', 'Data puskesmas diperbarui.');
+    });
     Route::post('/logout',function(Request $r){Auth::logout(); $r->session()->invalidate(); $r->session()->regenerateToken(); return redirect('/login');});
     Route::get('/',function(Request $r){
+        if ($r->user()->role === 'admin') {
+            $page = $r->query('page', 'admin');
+            $pages = config('admin_pages');
+            abort_unless(is_string($page) && isset($pages[$page]), 404);
+            $users = DB::table('users')->select('name', 'email', 'role', 'facility')->orderBy('name')->get();
+            $facilities = config('healink.facilities');
+            if ($page === 'fasilitas') {
+                $filters = $r->validate(['q'=>'nullable|string|max:150', 'district'=>'nullable|string|max:100', 'detail'=>'nullable|string|max:100']);
+                $districts = array_values(config('wilayah.kapanewon'));
+                $profiles = DB::table('additional_facilities')->get()->keyBy('slug');
+                $directory = collect($facilities)->map(function ($name, $slug) use ($profiles, $districts) {
+                    $base = preg_replace('/-(i|ii)$/', '', $slug);
+                    $district = collect($districts)->first(fn ($item) => strtolower($item) === $base);
+                    $profile = $profiles->get($slug);
+                    return ['slug'=>$slug, 'name'=>$name, 'district'=>$profile->district ?? $district, 'active'=>(bool) ($profile->active ?? true)];
+                })->sortBy('name');
+                $detail = $directory->get($filters['detail'] ?? '');
+                $directory = $directory->filter(fn ($row) => str_contains(strtolower($row['name']), strtolower($filters['q'] ?? ''))
+                    && (empty($filters['district']) || $filters['district'] === $row['district']))->values();
+                return view('admin', compact('page','pages','users','facilities','districts','directory','detail'));
+            }
+            return view('admin', compact('page', 'pages', 'users', 'facilities'));
+        }
         $query=DB::table('report_versions as v')->join('reports as r','r.id','=','v.report_id')->select('v.*','r.facility','r.period');
         if ($r->user()->role==='petugas') $query->where('r.facility',$r->user()->facility);
         $versions=$query->orderByDesc('v.id')->get();
@@ -63,7 +111,7 @@ if ($r->user()->role === 'petugas') {
 }
 
 $periods = $accepted->pluck('period')->unique()->sortDesc();
-$years = $periods->map(fn (string $period) => substr($period, 0, 4))->unique();
+$years = range(2026, 2016);
 
 $r->validate([
     'facility' => 'nullable|string',
@@ -105,11 +153,18 @@ if ($r->filled('year') || $r->filled('month')) {
 }
 
         
-$page = $r->query('page', 'beranda');
+$page = $r->query('page', 'laporan');
+$page = match ($page) {
+    'penyakit' => 'layanan',
+    'program' => 'mutu',
+    default => is_string($page) ? $page : 'laporan',
+};
 
 
 $pages = [
     'beranda' => 'reports',
+    'laporan' => 'reports',
+    'akun' => 'reports',
     'pasien' => 'dashboard.pasien',
     'ringkasan' => 'dashboard.module',
     'wilayah' => 'dashboard.module',
@@ -120,11 +175,45 @@ $pages = [
 ];
 
 
+$diseaseMap = null;
+if ($page === 'wilayah') {
+    $scope = $r->filled('facility') ? $facilities->intersect([$r->query('facility')]) : $facilities;
+    $diseaseMap = \App\Services\DiseaseMap::summarize($scope->all(), $r->only('year', 'month', 'period'));
+}
+
 return view(
     $pages[$page] ?? 'reports',
-    compact('versions', 'accepted', 'facilities', 'periods', 'years')
+    compact('versions', 'accepted', 'facilities', 'periods', 'years', 'page', 'diseaseMap')
 );
 
+    });
+    Route::post('/notifications/send', function (Request $request) {
+        abort_unless($request->user()->role === 'dinkes', 403);
+        $facilities = array_keys(config('healink.facilities'));
+        $data = $request->validate([
+            'facility' => ['required', 'string', Rule::in([...$facilities, 'all'])],
+            'period' => 'required|date_format:Y-m',
+            'message' => 'required|string|max:2000',
+        ]);
+        $total = ['in_app' => 0, 'mail_sent' => 0, 'mail_failed' => 0];
+        foreach ($data['facility'] === 'all' ? $facilities : [$data['facility']] as $slug) {
+            $result = (new ReportStatusNotification('reminder', $slug, $data['period'], $data['message'], $request->user()->name))->sendToFacility();
+            foreach ($result as $channel => $count) {
+                $total[$channel] += $count;
+            }
+        }
+        return redirect('/?page=laporan')->with(
+            'notification_status',
+            "Pengingat tersimpan untuk {$total['in_app']} akun. Email terkirim: {$total['mail_sent']}. Email gagal: {$total['mail_failed']}."
+        )->with('notification_mail_failed', $total['mail_failed'] > 0);
+    });
+    Route::post('/notifications/{id}/read', function (Request $request, string $id) {
+        $request->user()->notifications()->findOrFail($id)->markAsRead();
+        return back();
+    })->whereUuid('id');
+    Route::post('/notifications/read-all', function (Request $request) {
+        $request->user()->unreadNotifications()->update(['read_at' => now()]);
+        return back();
     });
     Route::post('/upload',function(Request $r){
         abort_unless($r->user()->role==='petugas' && $r->user()->facility,403);
@@ -144,10 +233,9 @@ return view(
             $latest=DB::table('report_versions')->where('report_id',$report->id)->latest('id')->first();
             abort_if($latest && !in_array($latest->status,['revision','failed']),409,'Periksa versi laporan yang sudah ada.');
             $existing=DB::table('report_versions')->where(['report_id'=>$report->id,'checksum'=>$hash])->first();
-            abort_if($existing && $existing->status!=='failed',409,'Backup ini sudah diproses.');
-            abort_if($existing && $latest->id !== $existing->id,409,'Backup gagal ini sudah memiliki versi pengganti.');
+            abort_if($existing && $latest->id !== $existing->id,409,'Backup ini sudah memiliki versi pengganti.');
             $data=['report_id'=>$report->id,'checksum'=>$hash,'status'=>'processing','updated_at'=>now()];
-            if ($existing){$id=$existing->id; DB::table('report_versions')->where('id',$id)->update($data);}
+            if ($existing){$id=$existing->id; DB::table('report_versions')->where('id',$id)->update($data+['visits'=>null,'analytics'=>null]);}
             else {$id=DB::table('report_versions')->insertGetId($data+['created_at'=>now()]);}
             $path=$file->storeAs('imports',str()->uuid().'.sql.gz','local');
             if (!$path) throw new RuntimeException('Gagal menyimpan backup.');
@@ -236,15 +324,31 @@ if ($action === 'submit') {
 
 }
 
-abort_unless(
-    DB::table('report_versions')
+$transitionStatus = DB::transaction(function () use ($id, $from, $updates, $to, $report, $r) {
+    $changed = DB::table('report_versions')
         ->where('id', $id)
         ->where('status', $from)
-        ->update($updates),
-    409
-);
+        ->update($updates);
+    if (!$changed) {
+        return DB::table('report_versions')->where('id', $id)->value('status');
+    }
+    if (in_array($to, ['accepted', 'revision'], true)) {
+        $notification = new ReportStatusNotification(
+            $to, $report->facility, $report->period,
+            $updates['note'] ?? 'Dinas Kesehatan telah menerima laporan bulanan Anda.',
+            $r->user()->name, $id
+        );
+        DB::afterCommit(fn () => $notification->sendToFacility());
+    }
+});
 
-        return redirect('/');
+        if ($transitionStatus !== null && $transitionStatus !== $to) {
+            return redirect('/?page=laporan')->withErrors([
+                'report' => 'Status laporan telah berubah. Periksa status terbaru sebelum melakukan tindakan.',
+            ]);
+        }
+
+        return redirect('/?page=laporan');
     });
 });
 

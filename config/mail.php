@@ -14,6 +14,8 @@ return [
     |
     */
 
+    'test_to' => env('MAIL_TEST_TO'),
+
     'default' => env('MAIL_MAILER', 'log'),
 
     /*
