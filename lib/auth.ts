@@ -1,0 +1,27 @@
+import { createHash } from "node:crypto";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { db } from "./db";
+
+export const sessionCookie = "healink_session";
+export const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+
+export async function requireUser() {
+  const token = (await cookies()).get(sessionCookie)?.value;
+  if (!token) redirect("/login");
+  const session = await db().session.findFirst({
+    where: { tokenHash: digest(token), expiresAt: { gt: new Date() } },
+    select: { user: { select: { id: true, name: true, role: true, facilitySlug: true, qualityTeam: true } } },
+  });
+  if (!session || (session.user.role === "petugas" && !session.user.facilitySlug)) redirect("/login");
+  return session.user;
+}
+
+export async function accessibleFacilities() {
+  const user = await requireUser();
+  return db().facility.findMany({
+    where: user.role === "petugas" ? { slug: user.facilitySlug! } : {},
+    select: { slug: true, name: true },
+    orderBy: { name: "asc" },
+  });
+}

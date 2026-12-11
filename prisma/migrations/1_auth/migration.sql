@@ -1,0 +1,13 @@
+CREATE TABLE sessions (
+ token_hash TEXT PRIMARY KEY,
+ user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
+ expires_at TIMESTAMPTZ(3) NOT NULL
+);
+CREATE INDEX sessions_expires_at_idx ON sessions(expires_at);
+CREATE TABLE login_attempts (
+ key TEXT PRIMARY KEY,
+ attempts INTEGER NOT NULL,
+ expires_at TIMESTAMPTZ(3) NOT NULL
+);
+ALTER TABLE sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE login_attempts ENABLE ROW LEVEL SECURITY;
