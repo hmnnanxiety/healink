@@ -178,7 +178,7 @@ $pages = [
 $diseaseMap = null;
 if ($page === 'wilayah') {
     $scope = $r->filled('facility') ? $facilities->intersect([$r->query('facility')]) : $facilities;
-    $diseaseMap = \App\Services\DiseaseMap::summarize($scope->all(), $r->only('year', 'month', 'period'));
+    $diseaseMap = \App\Services\DiseaseMap::summarize($scope->all(), $r->only('year', 'month', 'period'), $accepted);
 }
 
 return view(

@@ -2,12 +2,12 @@
     @forelse ($diseaseMap['sources'] as $key => $months)
         <p class="text-small">{{ config("healink.facilities.$key") }} · {{ min($months) }} sampai {{ max($months) }} ({{ count($months) }} bulan dengan diagnosis)</p>
     @empty
-        <p>Data diagnosis Kokap II dan Temon II belum tersedia untuk pilihan filter ini.</p>
+        <p>Belum ada data diagnosis untuk puskesmas dan periode yang dipilih.</p>
     @endforelse
 
     @if ($diseaseMap['diseases'])
         <div class="grid gap-3">
-            <p>Peringkat berdasarkan jumlah diagnosis ICD-10 non-Z pada backup SIMPUS sesuai filter. Pilih penyakit untuk melihat sebaran menurut kalurahan pasien.</p>
+            <p>Peringkat berdasarkan jumlah diagnosis ICD-10 non-Z dari data SIMPUS dan laporan diterima sesuai filter. Pilih penyakit untuk melihat sebaran menurut kalurahan pasien.</p>
             <x-ui.select name="map_disease" label="Penyakit" id="map-disease">
                 @foreach ($diseaseMap['diseases'] as $code => $row)
                     <option value="{{ $code }}">{{ $loop->iteration }}. {{ $code }} · {{ $row['name'] }} ({{ number_format($row['total'], 0, ',', '.') }} diagnosis)</option>
