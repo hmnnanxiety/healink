@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui";
 import { login } from "../actions";
 import { db } from "@/lib/db";
 
@@ -14,7 +15,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
       <label>Kata sandi<input className={field} name="password" type="password" autoComplete="current-password" required /></label>
       <label>Peran<select className={field} name="role"><option value="petugas">Petugas</option><option value="dinkes">Dinas Kesehatan</option><option value="admin">Admin</option></select></label>
       <label>Puskesmas (wajib untuk petugas)<select className={field} name="facility"><option value="">Pilih puskesmas</option>{facilities.map(f => <option key={f.slug} value={f.slug}>{f.name}</option>)}</select></label>
-      <button className="cursor-pointer rounded bg-teal-800 p-3 text-white">Masuk</button>
+      <Button>Masuk</Button>
     </form>
   </main>;
 }
