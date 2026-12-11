@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 
@@ -7,6 +8,7 @@ export const sessionCookie = "healink_session";
 export const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 
 export async function requireUser() {
+  await connection();
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!token) redirect("/login");
   const session = await db().session.findFirst({

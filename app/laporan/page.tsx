@@ -1,3 +1,5 @@
+import { importDirectory } from "@/lib/import-config";
+import { uploadBackup } from "./upload";
 import { Button, DataTable, FilterBar, StatusBadge } from "@/components/ui";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -27,6 +29,13 @@ export default async function Reports({ searchParams }: PageProps<"/laporan">) {
     select: { id: true, status: true, visits: true, createdAt: true, report: { select: { period: true, facility: { select: { name: true } } } } } });
   const href = (p: number) => "/laporan?" + new URLSearchParams({ facility, period, search, p: String(p) });
   return <main className="reports"><h1>Riwayat laporan</h1>
+    {scope.facilitySlug && importDirectory() && <form action={uploadBackup} className="filters" aria-label="Unggah backup">
+      <label>Periode laporan<input name="period" type="month" required /></label>
+      <label>Backup SIMPUS (.sql.gz, maksimal 256 MiB)<input name="backup" type="file" accept=".sql.gz" required /></label>
+      <Button>Unggah backup</Button>
+      {params.upload === "invalid" && <p role="alert">Periksa periode, jenis, dan ukuran file.</p>}
+      {params.upload === "conflict" && <p role="alert">Periode ini sudah memiliki laporan yang tidak dapat diganti.</p>}
+    </form>}
     <FilterBar action="/laporan">
       <label>Puskesmas<select name="facility" defaultValue={scope.facilitySlug ?? facility}>{!scope.facilitySlug && <option value="">Semua puskesmas</option>}{facilities.map(f => <option key={f.slug} value={f.slug}>{f.name}</option>)}</select></label>
       <label>Periode<input type="month" name="period" defaultValue={period} /></label>

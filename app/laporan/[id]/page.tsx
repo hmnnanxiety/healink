@@ -17,7 +17,7 @@ export default async function Detail({ params, searchParams }: PageProps<"/lapor
       report: { select: { facility: { select: { name: true } }, period: true, versions: { orderBy: { id: "desc" }, select: { id: true, status: true, createdAt: true } } } } } });
   if (!version) notFound();
   return <main className="reports"><Link href="/laporan">Kembali ke laporan</Link><h1>Versi #{id}</h1>
-    <p>{version.report.facility.name} · {version.report.period}</p>
+    <p>{version.report.facility.name} · {version.report.period}</p>{version.status === "processing" && <p className="my-4">Backup masuk antrean. <a href={"/laporan/" + id}>Periksa status terbaru</a></p>}
     <dl className="my-5 grid gap-2">{Object.entries({Status: statusLabels[version.status], Kunjungan: version.visits ?? "—", Diunggah: uploadedAt(version.createdAt), Dikirim: version.submittedAt && uploadedAt(version.submittedAt), Diterima: version.acceptedAt && uploadedAt(version.acceptedAt), "Diminta revisi": version.revisionRequestedAt && uploadedAt(version.revisionRequestedAt), Catatan: version.note}).map(([label, val]) => val != null && <div key={label}><dt className="font-semibold">{label}</dt><dd>{val}</dd></div>)}</dl>
     {result === "updated" && <p role="status" className="my-4 rounded border p-4">Status laporan diperbarui.</p>}
     {result === "conflict" && <p role="alert" className="my-4 rounded border p-4">Status laporan sudah berubah atau tindakan ini tidak tersedia.</p>}

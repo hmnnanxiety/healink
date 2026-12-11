@@ -1,0 +1,5 @@
+CREATE TABLE import_jobs (
+ version_id BIGINT PRIMARY KEY REFERENCES report_versions(id) ON DELETE CASCADE,
+ file_key UUID NOT NULL
+);
+ALTER TABLE import_jobs ENABLE ROW LEVEL SECURITY;

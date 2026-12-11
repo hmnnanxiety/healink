@@ -34,3 +34,15 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Impor backup lokal
+
+Pasang dependensi Composer di checkout Laravel yang menyediakan service MonthlyVisits.
+Isi DATABASE_URL, HEALINK_LARAVEL_DIR, dan HEALINK_IMPORT_DIR di .env.local.
+Gunakan path absolut dan direktori impor privat. Di Windows, isi HEALINK_PHP dengan
+path php.exe jika PHP tersedia melalui wrapper .bat.
+
+Jalankan `npx prisma migrate deploy` dan `npx prisma generate`. Jalankan
+`npm run dev` dan `npm run worker:import` di terminal terpisah. Masuk sebagai petugas,
+unggah backup dari /laporan, dan buka kembali detail untuk memeriksa status terbaru.
+Gunakan `npm run worker:import -- --once` untuk memproses satu antrean saat pengujian.
