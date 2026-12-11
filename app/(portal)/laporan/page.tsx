@@ -28,7 +28,7 @@ export default async function Reports({ searchParams }: PageProps<"/laporan">) {
   const rows = await db().reportVersion.findMany({ where, orderBy: { id: "desc" }, skip: (page - 1) * 20, take: 20,
     select: { id: true, status: true, visits: true, createdAt: true, report: { select: { period: true, facility: { select: { name: true } } } } } });
   const href = (p: number) => "/laporan?" + new URLSearchParams({ facility, period, search, p: String(p) });
-  return <main className="reports"><h1>Riwayat laporan</h1>
+  return <section className="reports"><h1>Riwayat laporan</h1>
     {scope.facilitySlug && importDirectory() && <form action={uploadBackup} className="filters" aria-label="Unggah backup">
       <label>Periode laporan<input name="period" type="month" required /></label>
       <label>Backup SIMPUS (.sql.gz, maksimal 256 MiB)<input name="backup" type="file" accept=".sql.gz" required /></label>
@@ -44,5 +44,5 @@ export default async function Reports({ searchParams }: PageProps<"/laporan">) {
     </FilterBar>
     {rows.length ? <DataTable caption="Versi laporan terbaru lebih dahulu" columns={["Puskesmas","Periode","Status","Kunjungan","Diunggah","Versi"]}>{rows.map(v => <tr key={String(v.id)}><th scope="row">{v.report.facility.name}</th><td>{v.report.period}</td><td><StatusBadge label={statusLabels[v.status]} /></td><td>{v.visits ?? "—"}</td><td>{uploadedAt(v.createdAt)}</td><td><Link href={"/laporan/" + v.id}>Detail #{String(v.id)}</Link></td></tr>)}</DataTable> : <p>{facility || period || search ? "Tidak ada laporan yang sesuai filter." : "Belum ada laporan."}</p>}
     {total > 0 && <nav className="flex flex-wrap gap-4 py-4" aria-label="Halaman riwayat">{page > 1 && <Link href={href(page - 1)}>Sebelumnya</Link>}<span>Halaman {page} dari {pages} · {total} versi</span>{page < pages && <Link href={href(page + 1)}>Berikutnya</Link>}</nav>}
-  </main>;
+  </section>;
 }

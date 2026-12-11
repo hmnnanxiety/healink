@@ -18,7 +18,7 @@ export default async function Analytics({ searchParams }: PageProps<"/laporan/an
     db().facility.findMany({ where: { slug: scope.facilitySlug }, orderBy: { name: "asc" }, select: { slug: true, name: true } }),
   ]);
   const summary = summarizeAnalytics(versions);
-  return <main className="reports">
+  return <section className="reports">
     <h1>Analitik laporan</h1>
     <p>Sumber data: versi laporan yang diterima Dinas Kesehatan.</p>
     <FilterBar action="/laporan/analitik">
@@ -58,5 +58,5 @@ export default async function Analytics({ searchParams }: PageProps<"/laporan/an
         </DataTable>}
       </section>)}
     </>}
-  </main>;
+  </section>;
 }

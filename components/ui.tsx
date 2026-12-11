@@ -1,7 +1,9 @@
+import { Button as ShadcnButton } from "./ui/button";
+import { Badge } from "./ui/badge";
 import type { ReactNode } from "react";
 
 export function Button({ children }: { children: ReactNode }) {
-  return <button type="submit" className="ui-button">{children}</button>;
+  return <ShadcnButton type="submit" className="min-h-11">{children}</ShadcnButton>;
 }
 
 export function FilterBar({ action, children }: { action: string; children: ReactNode }) {
@@ -20,5 +22,5 @@ export function DataTable({ caption, columns, children }: {
 }
 
 export function StatusBadge({ label }: { label: string }) {
-  return <span className="ui-badge">{label}</span>;
+  return <Badge variant="secondary" className="whitespace-normal px-2 py-1">{label}</Badge>;
 }
