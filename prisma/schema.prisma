@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  admin
+  dinkes
+  petugas
+}
+
+enum ReportStatus {
+  processing
+  ready
+  failed
+  review
+  accepted
+  revision
+}
+
+model Facility {
+  slug     String @id @db.VarChar(100)
+  name     String @db.VarChar(150)
+  district String?
+  active   Boolean @default(true)
+  users    User[]
+  reports  Report[]
+
+  @@map("facilities")
+}
+
+model User {
+  id          BigInt @id @default(autoincrement())
+  name        String
+  email       String @unique
+  password    String
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  role        Role @default(petugas)
+  facilitySlug String? @map("facility")
+  facility    Facility? @relation(fields: [facilitySlug], references: [slug], onDelete: Restrict)
+  qualityTeam Boolean @default(false) @map("quality_team")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  submittedVersions ReportVersion[] @relation("SubmittedVersions")
+  reviewedVersions ReportVersion[] @relation("ReviewedVersions")
+
+  @@map("users")
+}
+
+model Report {
+  id       BigInt @id @default(autoincrement())
+  facilitySlug String @map("facility")
+  facility Facility @relation(fields: [facilitySlug], references: [slug], onDelete: Restrict)
+  period   String @db.VarChar(7)
+  versions ReportVersion[]
+
+  @@unique([facilitySlug, period])
+  @@map("reports")
+}
+
+model ReportVersion {
+  id          BigInt @id @default(autoincrement())
+  reportId    BigInt @map("report_id")
+  report      Report @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  checksum    String @db.VarChar(64)
+  status      ReportStatus
+  visits      Int?
+  analytics   Json?
+  note        String?
+  submittedAt DateTime? @map("submitted_at") @db.Timestamptz(3)
+  acceptedAt DateTime? @map("accepted_at") @db.Timestamptz(3)
+  revisionRequestedAt DateTime? @map("revision_requested_at") @db.Timestamptz(3)
+  submittedById BigInt? @map("submitted_by")
+  submittedBy User? @relation("SubmittedVersions", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviewedById BigInt? @map("reviewed_by")
+  reviewedBy User? @relation("ReviewedVersions", fields: [reviewedById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([reportId, checksum])
+  @@index([reportId, id])
+  @@map("report_versions")
+}
