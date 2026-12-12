@@ -1,0 +1,5 @@
+CREATE TABLE report_reminders (
+  version_id BIGINT PRIMARY KEY REFERENCES report_versions(id) ON DELETE CASCADE ON UPDATE CASCADE,
+  sent_at TIMESTAMPTZ(3) NOT NULL
+);
+ALTER TABLE report_reminders ENABLE ROW LEVEL SECURITY;

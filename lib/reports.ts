@@ -2,8 +2,12 @@ import { notFound } from "next/navigation";
 import { requireUser } from "./auth";
 
 export const statusLabels = {
-  processing: "Memproses backup", ready: "Siap dikirim", review: "Menunggu pemeriksaan",
-  revision: "Perlu revisi", accepted: "Diterima", failed: "Gagal",
+  processing: "Sedang Diproses",
+  ready: "Siap dikirim",
+  review: "Menunggu Verifikasi",
+  revision: "Perlu Revisi",
+  accepted: "Diterima Dinkes",
+  failed: "Berkas gagal dibaca",
 } as const;
 
 export async function reportScope() {
@@ -13,5 +17,11 @@ export async function reportScope() {
 }
 
 export function uploadedAt(date: Date) {
-  return new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }).format(date) + " WIB";
+  return (
+    new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(date) + " WIB"
+  );
 }

@@ -1,0 +1,248 @@
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { reportScope } from "@/lib/reports";
+import { metrics, summarizeAnalytics } from "@/lib/analytics";
+import { clinicalName } from "@/lib/clinical-name";
+import { indicatorName } from "@/lib/indicator-name";
+import { MetricCard, MetricBreakdown } from "./analytics";
+import { ClinicalChart, ExportSummary } from "./export-summary";
+import { Button, DataTable, FilterBar } from "./ui";
+const dashboards = {
+  ringkasan: { title: "Ringkasan Kunjungan", keys: ["daily", "groupvisits"] },
+  pasien: {
+    title: "Profil Pasien",
+    keys: ["sexes", "groupages", "typepatients"],
+  },
+  wilayah: { title: "Sebaran Wilayah", keys: ["villages"] },
+  layanan: { title: "Penyakit & Layanan", keys: ["diseases", "icd9", "units"] },
+  mutu: { title: "Program & Mutu", keys: [] },
+  semua: { title: "Analitik laporan", keys: Object.keys(metrics) },
+};
+export async function ClinicalDashboard({
+  section,
+  searchParams,
+}: PageProps<"/laporan/analitik"> & { section: keyof typeof dashboards }) {
+  const scope = await reportScope(),
+    params = await searchParams;
+  const period =
+    typeof params.period === "string" &&
+    /^\d{4}-(0[1-9]|1[0-2])$/.test(params.period)
+      ? params.period
+      : "";
+  const facility =
+    typeof params.facility === "string" ? params.facility.slice(0, 100) : "";
+  const [versions, facilities] = await Promise.all([
+    db().reportVersion.findMany({
+      where: {
+        status: "accepted",
+        report: {
+          ...scope,
+          ...(period && { period }),
+          ...(facility && { facility: { slug: facility } }),
+        },
+      },
+      orderBy: { id: "desc" },
+      select: { analytics: true },
+    }),
+    db().facility.findMany({
+      where: { slug: scope.facilitySlug },
+      orderBy: { name: "asc" },
+      select: { slug: true, name: true },
+    }),
+  ]);
+  const summary = summarizeAnalytics(versions),
+    dashboard = dashboards[section],
+    path = section === "semua" ? "/laporan/analitik" : "/" + section;
+  const groups = dashboard.keys.map((key) => ({
+    key,
+    title: metrics[key as keyof typeof metrics],
+    rows: Object.entries(summary.charts[key] ?? {}).sort((a, b) =>
+      key === "daily" ? a[0].localeCompare(b[0]) : b[1] - a[1],
+    ),
+  }));
+  if (section === "layanan" || section === "semua")
+    groups.push({
+      key: "icd10",
+      title: "Diagnosis menurut kode ICD-10",
+      rows: Object.entries(summary.icd10).sort((a, b) => b[1] - a[1]),
+    });
+  const quality =
+    section === "mutu" || section === "semua"
+      ? Object.entries(summary.quality)
+      : [];
+  const categories = [
+    "Lengkap",
+    "Tidak lengkap",
+    "Tidak berlaku",
+    "Tidak dapat dinilai",
+  ];
+  const exportRows: (string | number)[][] = [
+    ["Bagian", "Kategori", "Jumlah"],
+    ["Ringkasan", "Kunjungan", summary.visits],
+    ["Ringkasan", "Pasien unik per laporan", summary.patients],
+  ];
+  for (const group of groups)
+    for (const [label, n] of group.rows)
+      exportRows.push([group.title, clinicalName(label), n]);
+  for (const [section, data] of quality)
+    for (const [field, values] of data.fields)
+      values.forEach((n, i) =>
+        exportRows.push([
+          section === "audit" ? "Audit rekam medis" : "Kelengkapan data",
+          indicatorName(field) + " · " + categories[i],
+          n,
+        ]),
+      );
+  return (
+    <section className="reports">
+      <header>
+        <p className="helper">Kabupaten Kulon Progo</p>
+        <h1>{dashboard.title}</h1>
+        <p>Sumber data: laporan yang diterima Dinas Kesehatan.</p>
+      </header>
+      <FilterBar action={path}>
+        <label htmlFor="facility">
+          Puskesmas
+          <select
+            id="facility"
+            name="facility"
+            defaultValue={scope.facilitySlug ?? facility}
+          >
+            {!scope.facilitySlug && <option value="">Semua puskesmas</option>}
+            {facilities.map((f) => (
+              <option value={f.slug} key={f.slug}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label htmlFor="period">
+          Periode
+          <input id="period" name="period" type="month" defaultValue={period} />
+        </label>
+        <Button>Terapkan</Button>
+        <Link href={path}>Reset filter</Link>
+      </FilterBar>
+      {!summary.available ? (
+        <p className="portal-panel" role="status">
+          {versions.length
+            ? "Laporan diterima belum memiliki rekap analitik."
+            : "Belum ada laporan diterima untuk filter ini. Pilih periode lain atau periksa status laporan."}
+        </p>
+      ) : (
+        <>
+          <ExportSummary title={dashboard.title} rows={exportRows} />
+          <dl className="grid gap-4 sm:grid-cols-3">
+            <MetricCard
+              label="Laporan dengan rekap"
+              value={summary.available}
+            />
+            <MetricCard label="Kunjungan" value={summary.visits} />
+            <MetricCard
+              label="Pasien unik per laporan"
+              value={summary.patients}
+            />
+          </dl>
+          <p className="helper">
+            Pasien yang muncul di beberapa laporan dapat terhitung lebih dari
+            sekali.
+            {summary.first &&
+              summary.last &&
+              " Rentang data: " +
+                summary.first +
+                " hingga " +
+                summary.last +
+                "."}
+          </p>
+          {summary.available < versions.length && (
+            <p>
+              {(versions.length - summary.available).toLocaleString("id-ID")}{" "}
+              laporan belum memiliki rekap.
+            </p>
+          )}
+          {summary.notes.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+          {groups.length > 0 && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {groups.map((group) => (
+                <MetricBreakdown
+                  key={group.key}
+                  title={group.title}
+                  rows={group.rows}
+                  limit={
+                    ["diseases", "icd9", "icd10"].includes(group.key)
+                      ? 10
+                      : undefined
+                  }
+                />
+              ))}
+              {groups.every((g) => !g.rows.length) && (
+                <p>
+                  Rincian untuk bagian ini belum tersedia pada laporan terpilih.
+                </p>
+              )}
+            </div>
+          )}
+          {(section === "layanan" || section === "semua") &&
+            summary.unmapped > 0 && (
+              <p>
+                {summary.unmapped.toLocaleString("id-ID")} kode diagnosis belum
+                terpetakan.
+              </p>
+            )}
+          {quality.map(([section, data]) => (
+            <section key={section} className="portal-panel grid gap-4">
+              <h2>
+                {section === "audit" ? "Audit rekam medis" : "Kelengkapan data"}
+              </h2>
+              <p>
+                {data.total.toLocaleString("id-ID")} rekam medis ·{" "}
+                {data.missing.toLocaleString("id-ID")} laporan tanpa indikator
+              </p>
+              {data.fields.size > 0 && (
+                <>
+                  <ClinicalChart
+                    rows={[...data.fields]
+                      .slice(0, 10)
+                      .map(([label, values]) => [
+                        indicatorName(label),
+                        values[0],
+                      ])}
+                  />
+                  <p>
+                    Grafik menunjukkan jumlah rekam medis lengkap per indikator.
+                  </p>
+                  <DataTable
+                    caption="Rincian indikator mutu"
+                    columns={["Indikator", ...categories, "Kelengkapan"]}
+                  >
+                    {[...data.fields].map(([label, values]) => (
+                      <tr key={label}>
+                        <th scope="row">{indicatorName(label)}</th>
+                        {values.map((n, i) => (
+                          <td key={i}>{n.toLocaleString("id-ID")}</td>
+                        ))}
+                        <td>
+                          {values[0] + values[1]
+                            ? (
+                                values[0] /
+                                (values[0] + values[1])
+                              ).toLocaleString("id-ID", {
+                                style: "percent",
+                                maximumFractionDigits: 1,
+                              })
+                            : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </DataTable>
+                </>
+              )}
+            </section>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}
