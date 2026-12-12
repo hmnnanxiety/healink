@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import { requireUser } from "./auth";
 
 export const statusLabels = {
@@ -12,7 +11,7 @@ export const statusLabels = {
 
 export async function reportScope() {
   const user = await requireUser();
-  if (user.role === "admin") notFound();
+
   return user.role === "petugas" ? { facilitySlug: user.facilitySlug! } : {};
 }
 

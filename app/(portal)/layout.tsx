@@ -47,6 +47,31 @@ export default async function Layout({
     label: r.version.report.facility.name + " · " + r.version.report.period,
     stamp: r.sentAt.toISOString(),
   }));
+  if (user.role === "dinkes") {
+    const submissions = await db().reportVersion.findMany({
+      where: { status: "review", submittedAt: { not: null } },
+      orderBy: { submittedAt: "desc" },
+      take: 20,
+      select: {
+        id: true,
+        submittedAt: true,
+        report: {
+          select: { period: true, facility: { select: { name: true } } },
+        },
+      },
+    });
+    for (const v of submissions)
+      notices.push({
+        href: "/laporan/" + v.id,
+        label:
+          "Menunggu verifikasi · " +
+          v.report.facility.name +
+          " · " +
+          v.report.period,
+        stamp: v.submittedAt!.toISOString(),
+      });
+    notices.sort((a, b) => b.stamp.localeCompare(a.stamp));
+  }
   return (
     <AppShell
       name={user.name}

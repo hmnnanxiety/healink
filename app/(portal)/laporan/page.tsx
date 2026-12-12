@@ -1,8 +1,9 @@
 import { FacilityFilter } from "@/components/auth-controls";
 import { ActionDialog } from "@/components/action-dialog";
 import { remind } from "./remind";
-import { importDirectory } from "@/lib/import-config";
-import { uploadBackup } from "./upload";
+import { ReportUpload } from "@/components/report-upload";
+import { requireUser } from "@/lib/auth";
+import { Button as OutlineButton } from "@/components/ui/button";
 import { Button, DataTable, FilterBar, StatusBadge } from "@/components/ui";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -11,6 +12,7 @@ import type { Prisma } from "@/generated/prisma/client";
 
 export default async function Reports({ searchParams }: PageProps<"/laporan">) {
   const scope = await reportScope();
+  const user = await requireUser();
   const params = await searchParams;
   const value = (key: string) =>
     typeof params[key] === "string" ? params[key].trim() : "";
@@ -48,7 +50,7 @@ export default async function Reports({ searchParams }: PageProps<"/laporan">) {
       ],
     }),
   };
-  const officerView = Boolean(scope.facilitySlug) || params.view === "petugas";
+  const officerView = user.role !== "dinkes" || params.view === "petugas";
   const total = await db().reportVersion.count({ where });
   const pages = Math.max(1, Math.ceil(total / 20));
   const page = Math.min(pages, Math.max(1, parseInt(value("p"), 10) || 1));
@@ -81,13 +83,15 @@ export default async function Reports({ searchParams }: PageProps<"/laporan">) {
     <section className="reports">
       <header>
         <p className="helper">
-          {officerView
-            ? "Tampilan Petugas Puskesmas"
-            : "Tampilan Verifikator Dinkes"}
+          {user.role === "admin"
+            ? "Administrator"
+            : officerView
+              ? "Tampilan Petugas Puskesmas"
+              : "Tampilan Verifikator Dinkes"}
         </p>
         <h1>Pelaporan &amp; Verifikasi</h1>
       </header>
-      {!scope.facilitySlug && (
+      {user.role === "dinkes" && (
         <nav
           className="flex flex-wrap gap-4 no-print"
           aria-label="Tampilan pelaporan"
@@ -111,51 +115,9 @@ export default async function Reports({ searchParams }: PageProps<"/laporan">) {
           ))}
         </nav>
       )}
-      <section className="portal-panel grid gap-4">
-        <h2>Alur laporan bulanan</h2>
-        <ol className="grid list-inside list-decimal gap-4 sm:grid-cols-4">
-          <li>Unggah arsip SIMPUS</li>
-          <li>Periksa hasil pembacaan</li>
-          <li>Kirim ke Dinas Kesehatan</li>
-          <li>Lihat hasil verifikasi</li>
-        </ol>
-        {scope.facilitySlug && !importDirectory() && (
-          <p className="helper">
-            Unggah berkas .sql.gz melalui aplikasi lokal puskesmas.
-          </p>
-        )}
-      </section>
-      {scope.facilitySlug && importDirectory() && (
-        <form
-          action={uploadBackup}
-          className="filters"
-          aria-label="Unggah backup"
-        >
-          <label htmlFor="upload-period">
-            Periode laporan
-            <input id="upload-period" name="period" type="month" required />
-          </label>
-          <label htmlFor="backup">
-            Arsip SIMPUS (.sql.gz, maksimal 256 MiB)
-            <input
-              id="backup"
-              name="backup"
-              type="file"
-              accept=".sql.gz"
-              required
-            />
-          </label>
-          <Button>Unggah backup</Button>
-          {params.upload === "invalid" && (
-            <p role="alert">Periksa periode, jenis, dan ukuran file.</p>
-          )}
-          {params.upload === "conflict" && (
-            <p role="alert">
-              Periode ini sudah memiliki laporan yang tidak dapat diganti.
-            </p>
-          )}
-        </form>
-      )}
+      {user.role !== "dinkes" && (
+        <ReportUpload facilities={facilities} locked={scope.facilitySlug} />
+      )}{" "}
       <FilterBar action="/laporan">
         <input
           type="hidden"
@@ -184,7 +146,11 @@ export default async function Reports({ searchParams }: PageProps<"/laporan">) {
           />
         </label>
         <Button>Terapkan</Button>
-        <Link href="/laporan">Reset filter</Link>
+        <OutlineButton variant="outline" asChild>
+          <Link className="no-underline!" href="/laporan">
+            Reset filter
+          </Link>
+        </OutlineButton>
       </FilterBar>
       {rows.length ? (
         <DataTable
@@ -232,7 +198,7 @@ export default async function Reports({ searchParams }: PageProps<"/laporan">) {
           ))}
         </DataTable>
       ) : (
-        <p>
+        <p className="portal-panel" role="status">
           {facility || period || search
             ? "Tidak ada laporan yang sesuai filter."
             : "Belum ada laporan."}

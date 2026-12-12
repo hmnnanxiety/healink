@@ -102,11 +102,8 @@ function Frame({ role, facility, name, accountId, notices, children }: Props) {
         <SidebarContent className="px-3">
           <nav aria-label="Menu utama">
             {navigation.map((group) => {
-              const links = group.items.filter((item) =>
-                item.href === "/pengguna"
-                  ? role !== "petugas"
-                  : role !== "admin" ||
-                    ["/beranda", "/akun"].includes(item.href),
+              const links = group.items.filter(
+                (item) => item.href !== "/pengguna" || role !== "petugas",
               );
               return (
                 links.length > 0 && (

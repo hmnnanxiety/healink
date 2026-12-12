@@ -22,21 +22,6 @@ export default async function Home({ searchParams }: PageProps<"/beranda">) {
     user.facilitySlug ??
     (typeof params.facility === "string" ? params.facility : "");
   const visible = facilities.filter((f) => !slug || f.slug === slug);
-  if (user.role === "admin")
-    return (
-      <section className="reports">
-        <h1>Beranda HEALINK</h1>
-        <p>Selamat datang, {user.name}.</p>
-        <section className="portal-panel">
-          <h2>Puskesmas dalam cakupan akun</h2>
-          <ul>
-            {visible.map((f) => (
-              <li key={f.slug}>{f.name}</li>
-            ))}
-          </ul>
-        </section>
-      </section>
-    );
   const reports = await db().report.findMany({
     where: { period, facilitySlug: { in: visible.map((f) => f.slug) } },
     select: {
@@ -44,7 +29,7 @@ export default async function Home({ searchParams }: PageProps<"/beranda">) {
       versions: {
         orderBy: { id: "desc" },
         take: 1,
-        select: { id: true, status: true, updatedAt: true },
+        select: { id: true, status: true, updatedAt: true, visits: true },
       },
     },
   });
@@ -143,6 +128,12 @@ export default async function Home({ searchParams }: PageProps<"/beranda">) {
         </section>
         <section className="portal-panel grid gap-4">
           <h2>Aktivitas terakhir</h2>
+          <p className="tabular-nums">
+            {activity
+              .reduce((sum, v) => sum + (v.visits ?? 0), 0)
+              .toLocaleString("id-ID")}{" "}
+            kunjungan pada laporan terbaru periode ini, termasuk draf.
+          </p>
           {activity.length ? (
             <ol>
               {activity.slice(0, 6).map((v) => (

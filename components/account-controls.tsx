@@ -73,11 +73,11 @@ export function AccountControls({
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end">
-          <h3>Pengingat laporan</h3>
+          <h3>Notifikasi laporan</h3>
           {notices.length ? (
             <ul>
               {notices.map((n) => (
-                <li key={n.href}>
+                <li key={n.href + n.stamp}>
                   <Link className="block py-3 underline" href={n.href}>
                     {n.label}
                   </Link>
@@ -85,7 +85,7 @@ export function AccountControls({
               ))}
             </ul>
           ) : (
-            <p>Belum ada pengingat laporan.</p>
+            <p>Belum ada notifikasi laporan.</p>
           )}
         </PopoverContent>
       </Popover>

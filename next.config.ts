@@ -1,13 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  outputFileTracingIncludes: { "/api/reports/upload": ["./lib/etl/*.mjs"] },
   experimental: {
     agentFeedback: true,
     serverActions: { bodySizeLimit: process.env.VERCEL ? "1mb" : "258mb" },
   },
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {

@@ -11,7 +11,7 @@ export function ReportActions({
   role: string;
   status: string;
 }) {
-  if (role === "petugas" && status === "ready") {
+  if ((role === "petugas" || role === "admin") && status === "ready") {
     return (
       <form
         className="my-6"

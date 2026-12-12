@@ -1,3 +1,4 @@
+import { requireUser } from "@/lib/auth";
 import { FacilityFilter } from "@/components/auth-controls";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -23,6 +24,7 @@ export async function ClinicalDashboard({
   section,
   searchParams,
 }: PageProps<"/laporan/analitik"> & { section: keyof typeof dashboards }) {
+  const user = await requireUser();
   const scope = await reportScope(),
     params = await searchParams;
   const period =
@@ -35,7 +37,10 @@ export async function ClinicalDashboard({
   const [versions, facilities] = await Promise.all([
     db().reportVersion.findMany({
       where: {
-        status: "accepted",
+        status:
+          user.role === "dinkes"
+            ? "accepted"
+            : { in: ["ready", "review", "accepted"] },
         report: {
           ...scope,
           ...(period && { period }),
@@ -43,7 +48,7 @@ export async function ClinicalDashboard({
         },
       },
       orderBy: { id: "desc" },
-      select: { analytics: true },
+      select: { analytics: true, status: true },
     }),
     db().facility.findMany({
       where: { slug: scope.facilitySlug },
@@ -51,6 +56,9 @@ export async function ClinicalDashboard({
       select: { slug: true, name: true },
     }),
   ]);
+  const source = versions.some((v) => v.status !== "accepted")
+    ? "Termasuk laporan yang belum disahkan Dinkes"
+    : "Laporan diterima Dinkes";
   const summary = summarizeAnalytics(versions),
     dashboard = dashboards[section],
     path = section === "semua" ? "/laporan/analitik" : "/" + section;
@@ -99,7 +107,7 @@ export async function ClinicalDashboard({
       <header>
         <p className="helper">Kabupaten Kulon Progo</p>
         <h1>{dashboard.title}</h1>
-        <p>Sumber data: laporan yang diterima Dinas Kesehatan.</p>
+        <p>{source}</p>
       </header>
       <FilterBar action={path}>
         <FacilityFilter
@@ -119,24 +127,24 @@ export async function ClinicalDashboard({
         <p className="portal-panel" role="status">
           {versions.length
             ? "Laporan diterima belum memiliki rekap analitik."
-            : "Belum ada laporan diterima untuk filter ini. Pilih periode lain atau periksa status laporan."}
+            : "Belum ada laporan untuk filter ini. Pilih periode lain atau periksa status laporan."}
         </p>
       ) : (
         <>
           <ExportSummary title={dashboard.title} rows={exportRows} />
           <dl className="grid gap-4 sm:grid-cols-3">
             <MetricCard
-              detail="Laporan diterima Dinkes"
+              detail={source}
               label="Laporan dengan rekap"
               value={summary.available}
             />
             <MetricCard
-              detail="Laporan diterima Dinkes"
+              detail={source}
               label="Kunjungan"
               value={summary.visits}
             />
             <MetricCard
-              detail="Laporan diterima Dinkes"
+              detail={source}
               label="Pasien unik per laporan"
               value={summary.patients}
             />
