@@ -6,6 +6,8 @@ import { reportScope } from "@/lib/reports";
 import { metrics, summarizeAnalytics } from "@/lib/analytics";
 import { clinicalName } from "@/lib/clinical-name";
 import { indicatorName } from "@/lib/indicator-name";
+import { summarizeRegions } from "@/lib/region-analytics";
+import { RegionMap } from "./region-map";
 import { MetricCard, MetricBreakdown } from "./analytics";
 import { ClinicalChart, ExportSummary } from "./export-summary";
 import { Button, DataTable, FilterBar } from "./ui";
@@ -48,6 +50,7 @@ export async function ClinicalDashboard({
         },
       },
       orderBy: { id: "desc" },
+      ...(section === "wilayah" && { distinct: ["reportId" as const] }),
       select: { analytics: true, status: true },
     }),
     db().facility.findMany({
@@ -56,6 +59,7 @@ export async function ClinicalDashboard({
       select: { slug: true, name: true },
     }),
   ]);
+  const geography = section === "wilayah" ? summarizeRegions(versions) : null;
   const source = versions.some((v) => v.status !== "accepted")
     ? "Termasuk laporan yang belum disahkan Dinkes"
     : "Laporan diterima Dinkes";
@@ -131,6 +135,21 @@ export async function ClinicalDashboard({
         </p>
       ) : (
         <>
+          {geography && !geography.available && geography.legacy > 0 && (
+            <p className="portal-panel" role="status">
+              Laporan lama belum memuat rincian lokasi untuk peta. Unggah ulang
+              berkas SIMPUS yang sama pada fasilitas dan periode asal. Rekap
+              pasien per desa tetap tersedia di bawah.
+            </p>
+          )}
+          {geography && geography.available > 0 && (
+            <RegionMap
+              key={facility + ":" + period + ":" + geography.available}
+              regions={geography.regions}
+              codes={geography.codes}
+              hasLegacy={geography.legacy > 0}
+            />
+          )}
           <ExportSummary title={dashboard.title} rows={exportRows} />
           <dl className="grid gap-4 sm:grid-cols-3">
             <MetricCard

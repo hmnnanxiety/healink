@@ -20,7 +20,13 @@ const steps = [
   "Merangkum indikator pasien, sebaran wilayah & diagnosis ICD-10",
   "Menyimpan draf laporan & menyiapkan ringkasan",
 ];
-type Summary = { id: string; period: string; visits: number; codes: number };
+type Summary = {
+  id: string;
+  period: string;
+  visits: number;
+  codes: number;
+  status: string;
+};
 function size(bytes: number) {
   const gb = bytes >= 1e9;
   return (
@@ -365,9 +371,15 @@ export function ReportUpload({
             {result.codes.toLocaleString("id-ID")} kode diagnosis ICD-10 unik
           </p>
           <div className="flex flex-wrap items-center gap-4">
-            <form action={changeReportStatus.bind(null, result.id, "submit")}>
-              <Button>Kirim ke Dinas Kesehatan</Button>
-            </form>
+            {result.status === "ready" ? (
+              <form action={changeReportStatus.bind(null, result.id, "submit")}>
+                <Button>Kirim ke Dinas Kesehatan</Button>
+              </form>
+            ) : (
+              <Link href={"/laporan/" + result.id}>
+                Lihat laporan yang diperbarui
+              </Link>
+            )}
             <Link
               href={
                 "/ringkasan?" +

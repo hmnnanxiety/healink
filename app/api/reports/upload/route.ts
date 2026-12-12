@@ -145,7 +145,7 @@ export async function POST(request: Request) {
         signal.throwIfAborted();
         send({ stage: 4 });
         const checksum = hash.digest("hex");
-        const id = await db().$transaction(async (tx) => {
+        const savedVersion = await db().$transaction(async (tx) => {
           await tx.$executeRaw`INSERT INTO reports (facility,period) VALUES (${facility},${period}) ON CONFLICT (facility,period) DO NOTHING`;
           const [report] = await tx.$queryRaw<
             { id: bigint }[]
@@ -153,10 +153,33 @@ export async function POST(request: Request) {
           const latest = await tx.reportVersion.findFirst({
             where: { reportId: report.id },
             orderBy: { id: "desc" },
-            select: { id: true, status: true, checksum: true },
+            select: { id: true, status: true, checksum: true, analytics: true },
           });
-          if (latest?.status === "ready" && latest.checksum === checksum)
-            return latest.id;
+          if (
+            latest?.checksum === checksum &&
+            ["ready", "review", "accepted"].includes(latest.status)
+          ) {
+            const previous = latest.analytics;
+            const saved =
+              previous &&
+              typeof previous === "object" &&
+              !Array.isArray(previous)
+                ? previous
+                : null;
+            if (!saved?.diagnosisByVillage) {
+              await tx.reportVersion.update({
+                where: { id: latest.id },
+                data: {
+                  analytics: {
+                    ...(saved ?? analytics),
+                    diagnosisByVillage: analytics.diagnosisByVillage,
+                    villageTotals: analytics.villageTotals,
+                  },
+                },
+              });
+            }
+            return { id: latest.id, status: latest.status };
+          }
           if (latest && !["failed", "revision"].includes(latest.status))
             throw new UploadError(
               "Periode ini sudah memiliki laporan. Buka riwayat untuk melihat statusnya.",
@@ -178,14 +201,15 @@ export async function POST(request: Request) {
               visits: analytics.visits,
               status: "ready",
             },
-            select: { id: true },
+            select: { id: true, status: true },
           });
           signal.throwIfAborted();
-          return version.id;
+          return version;
         });
         send({
           result: {
-            id: String(id),
+            id: String(savedVersion.id),
+            status: savedVersion.status,
             period,
             visits: analytics.visits,
             codes: Object.keys(analytics.icd10.counts).length,

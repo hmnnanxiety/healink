@@ -23,13 +23,21 @@ test("SIMPUS: extended inserts, period filter, gzip detection and invalid archiv
     table("healthcenters", ["puskesmas"], "('Puskesmas Kokap II')") +
     table(
       "visits",
-      ["id", "tanggal", "patient_id"],
-      "(1,'2026-08-01',7),(2,'2026-07-31',9)",
+      ["id", "tanggal", "patient_id", "village_id", "sex_id", "typepatient_id"],
+      "(1,'2026-08-01',7,1,1,1),(2,'2026-07-31',9,1,1,1),(3,'2026-08-01',7,2,1,1)",
     ) +
+    table(
+      "villages",
+      ["id", "desa"],
+      "(1,' KALURAHAN PALIHAN '),(2,'Palihan')",
+    ) +
+    table("sexes", ["id", "kelamin"], "(1,'Laki-laki')") +
+    table("typepatients", ["id", "jenis"], "(1,'BPJS')") +
     table(
       "diagnosis",
       ["visit_id", "disease_id", "note"],
-      Array(25000).fill("(1,'I10','a),(b')").join(",") + ",(2,'A01','test')",
+      Array(25000).fill("(1,'I10','a),(b')").join(",") +
+        ",(2,'A01','test'),(3,'I10','test')",
     );
   for (const [i, data] of [
     sql,
@@ -46,8 +54,18 @@ test("SIMPUS: extended inserts, period filter, gzip detection and invalid archiv
     );
     const result = JSON.parse(output.trim().split("\n").at(-1));
     if (i < 2) {
-      assert.equal(result.analytics.visits, 1);
-      assert.deepEqual(result.analytics.icd10.counts, { I10: 25000 });
+      assert.equal(result.analytics.visits, 2);
+      assert.deepEqual(result.analytics.icd10.counts, { I10: 25001 });
+      const palihan = "34.01.01.2003";
+      assert.deepEqual(result.analytics.diagnosisByVillage[palihan], {
+        I10: { visits: 2, patients: 1 },
+      });
+      assert.deepEqual(result.analytics.villageTotals[palihan], {
+        visits: 2,
+        patients: 1,
+        sexes: { "Laki-laki": 2 },
+        payers: { BPJS: 2 },
+      });
     } else assert.ok(result.error);
   }
 });
