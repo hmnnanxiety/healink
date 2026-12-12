@@ -1,11 +1,10 @@
 import { Building2, ChartNoAxesCombined, ClipboardCheck } from "lucide-react";
-import Image from "next/image";
 import { HealinkLogo } from "@/src/components/brand/healink-logo";
 
 const capabilities = [
-  { icon: Building2, label: "Integrasi 21 Puskesmas" },
-  { icon: ChartNoAxesCombined, label: "Analisis ICD-10 & Epidemiologi" },
-  { icon: ClipboardCheck, label: "Verifikasi Mutu Terpadu" },
+  { icon: Building2, label: "Integrasi 21 Puskesmas Kulon Progo" },
+  { icon: ChartNoAxesCombined, label: "Analisis Epidemiologi & ICD-10" },
+  { icon: ClipboardCheck, label: "Verifikasi Laporan & Mutu Terpadu" },
 ];
 
 export function AuthShowcase() {
@@ -22,16 +21,6 @@ export function AuthShowcase() {
             Pantau kunjungan pasien, periksa mutu data, dan tindak lanjuti
             laporan puskesmas.
           </p>
-        </div>
-        <div className="clinical-frame">
-          <Image
-            className="clinical-art"
-            alt=""
-            src="/images/ilustrasi-kesehatan.png"
-            width={1000}
-            height={750}
-            sizes="(max-width: 472px) calc(100vw - 58px), 414px"
-          />
         </div>
         <ul className="auth-capabilities">
           {capabilities.map(({ icon: Icon, label }) => (

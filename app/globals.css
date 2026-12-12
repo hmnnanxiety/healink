@@ -531,25 +531,32 @@ a {
   padding-inline: 10px;
 }
 .auth-viewport {
-  min-height: 100dvh;
-  display: grid;
-  align-items: center;
-  padding: 24px;
-  background:
-    radial-gradient(ellipse at 22% 10%, #c5dfe84f, transparent 57%), #ebf3f5;
+  background: var(--card);
 }
 .login-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: 40px;
-  width: min(100%, 1120px);
-  margin-inline: auto;
+  min-height: 100dvh;
 }
 .auth-showcase,
 .auth-story {
   display: grid;
   gap: 24px;
+}
+.auth-showcase {
+  align-self: stretch;
+  align-content: center;
+  padding: 40px clamp(24px, 6vw, 88px);
+  background-color: #ebf3f5;
+  background-image:
+    linear-gradient(#b8d0d838 1px, transparent 1px),
+    linear-gradient(90deg, #b8d0d838 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.auth-showcase > * {
+  width: min(100%, 500px);
+  margin-inline: auto;
 }
 .auth-brand {
   display: grid;
@@ -578,22 +585,8 @@ a {
   font-size: 14px;
   line-height: 20px;
 }
-.clinical-frame {
-  width: min(100%, 440px);
-  padding: 12px;
-  border: 1px solid #c5d9df;
-  border-radius: 16px;
-  background: #ffffffcc;
-  box-shadow: 0 1px 2px #102a320c;
-}
-.clinical-art {
-  width: 100%;
-  height: auto;
-  border-radius: 9px;
-}
 .auth-capabilities {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 .auth-capabilities li {
@@ -613,7 +606,8 @@ a {
   color: var(--primary);
 }
 .login-card {
-  width: min(100%, 440px);
+  width: min(calc(100% - 48px), 440px);
+  margin-block: 24px;
   justify-self: center;
   padding: 20px;
   border: 1px solid #c5d9df;
@@ -708,16 +702,19 @@ a {
   accent-color: var(--primary);
 }
 @media (max-width: 800px) {
-  .auth-viewport {
-    padding: 20px 16px;
-  }
   .login-layout {
     grid-template-columns: minmax(0, 440px);
     justify-content: center;
-    gap: 24px;
+    align-content: start;
   }
   .auth-showcase {
     display: contents;
+  }
+  .auth-brand,
+  .auth-story {
+    width: 100%;
+    padding: 20px 24px;
+    background: #ebf3f5;
   }
   .auth-brand {
     grid-row: 1;
@@ -727,9 +724,6 @@ a {
   }
   .auth-story {
     grid-row: 3;
-  }
-  .auth-capabilities {
-    grid-template-columns: 1fr;
   }
 }
 .stat .metric-detail {
