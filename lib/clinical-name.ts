@@ -1,5 +1,12 @@
 export const terms: Record<string, string> = {
   "J06.9": "Infeksi saluran napas atas akut",
+  J00: "Nasofaringitis akut (selesma)",
+  I11: "Penyakit jantung hipertensif",
+  G44: "Sindrom nyeri kepala lainnya",
+  "E11.4": "Diabetes melitus tipe 2 dengan komplikasi saraf",
+  M19: "Artrosis lainnya",
+  "M79.0": "Rematik yang tidak dirinci",
+  "M79.1": "Nyeri otot",
   I10: "Hipertensi primer",
   E11: "Diabetes melitus tipe 2",
   K30: "Dispepsia atau gangguan pencernaan",

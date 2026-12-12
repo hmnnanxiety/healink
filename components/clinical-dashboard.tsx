@@ -1,3 +1,4 @@
+import "./regional-dashboard.css";
 import diagnosisNames from "@/lib/icd10-names.json";
 import { requireUser } from "@/lib/auth";
 import { FacilityFilter } from "@/components/auth-controls";
@@ -62,6 +63,16 @@ export async function ClinicalDashboard({
     }),
   ]);
   const geography = section === "wilayah" ? summarizeRegions(versions) : null;
+  const dateFormat = new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "long",
+    timeZone: "Asia/Jakarta",
+  });
+  function dateLabel(value: string) {
+    const day = new Date(value);
+    return section === "wilayah" && Number.isFinite(day.getTime())
+      ? dateFormat.format(day)
+      : value;
+  }
   const source = versions.some((v) => v.status !== "accepted")
     ? "Termasuk laporan yang belum disahkan Dinkes"
     : "Laporan diterima Dinkes";
@@ -109,11 +120,22 @@ export async function ClinicalDashboard({
         ]),
       );
   return (
-    <section className="reports">
+    <section
+      className={
+        section === "wilayah" ? "reports regional-dashboard" : "reports"
+      }
+    >
       <header>
-        <p className="helper">Kabupaten Kulon Progo</p>
-        <h1>{dashboard.title}</h1>
-        <p>{source}</p>
+        <div>
+          {section !== "wilayah" && (
+            <p className="helper">Kabupaten Kulon Progo</p>
+          )}
+          <h1>{dashboard.title}</h1>
+          {versions.length > 0 && <p>{source}</p>}
+        </div>
+        {section === "wilayah" && summary.available > 0 && (
+          <ExportSummary title={dashboard.title} rows={exportRows} />
+        )}
       </header>
       <FilterBar action={path}>
         <FacilityFilter
@@ -124,7 +146,13 @@ export async function ClinicalDashboard({
         />
         <label htmlFor="period">
           Periode
-          <input id="period" name="period" type="month" defaultValue={period} />
+          <input
+            key={period}
+            id="period"
+            name="period"
+            type="month"
+            defaultValue={period}
+          />
         </label>
         <Button>Terapkan</Button>
         <OutlineButton asChild variant="outline">
@@ -132,9 +160,6 @@ export async function ClinicalDashboard({
             Reset filter
           </Link>
         </OutlineButton>
-        {section === "wilayah" && summary.available > 0 && (
-          <ExportSummary title={dashboard.title} rows={exportRows} />
-        )}
       </FilterBar>
       {!summary.available ? (
         <p className="portal-panel" role="status">
@@ -149,17 +174,17 @@ export async function ClinicalDashboard({
           )}
           <dl className="grid gap-4 sm:grid-cols-3">
             <MetricCard
-              detail={source}
+              detail={section === "wilayah" ? undefined : source}
               label="Laporan dengan rekap"
               value={summary.available}
             />
             <MetricCard
-              detail={source}
+              detail={section === "wilayah" ? undefined : source}
               label="Kunjungan"
               value={summary.visits}
             />
             <MetricCard
-              detail={source}
+              detail={section === "wilayah" ? undefined : source}
               label="Pasien unik per laporan"
               value={summary.patients}
             />
@@ -187,14 +212,14 @@ export async function ClinicalDashboard({
           )}
 
           <p className="helper">
-            Pasien yang muncul di beberapa laporan dapat terhitung lebih dari
-            sekali.
+            {summary.available > 1 &&
+              "Pasien yang muncul di beberapa laporan dapat terhitung lebih dari sekali."}
             {summary.first &&
               summary.last &&
               " Rentang data: " +
-                summary.first +
+                dateLabel(summary.first) +
                 " hingga " +
-                summary.last +
+                dateLabel(summary.last) +
                 "."}
           </p>
           {summary.available < versions.length && (

@@ -11,7 +11,7 @@ export function MetricCard({
 }: {
   label: string;
   value: number;
-  detail: string;
+  detail?: string;
 }) {
   const Icon = /puskesmas/i.test(label)
     ? Building2
@@ -31,7 +31,7 @@ export function MetricCard({
       <dd className="mt-2 text-3xl font-semibold tabular-nums">
         {value.toLocaleString("id-ID")}
       </dd>
-      <dd className="metric-detail">{detail}</dd>
+      {detail && <dd className="metric-detail">{detail}</dd>}
     </div>
   );
 }

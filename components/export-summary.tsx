@@ -1,4 +1,5 @@
 "use client";
+import { Download, Printer } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Button } from "./ui/button";
 const Chart = dynamic(() => import("./chart"), { ssr: false });
@@ -38,12 +39,12 @@ export function ExportSummary({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   return (
-    <div className="no-print flex flex-wrap gap-4">
-      <Button type="button" onClick={download}>
-        Unduh CSV
+    <div className="no-print flex flex-wrap gap-2">
+      <Button type="button" variant="outline" onClick={download}>
+        <Download aria-hidden /> Unduh CSV
       </Button>
       <Button type="button" variant="outline" onClick={() => window.print()}>
-        Cetak Ringkasan
+        <Printer aria-hidden /> Cetak Ringkasan
       </Button>
     </div>
   );
