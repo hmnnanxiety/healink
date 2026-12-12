@@ -403,6 +403,7 @@ export function RegionMap({
                   return (
                     <path
                       key={row.code}
+                      id={`region-${row.code}`}
                       d={shape.path}
                       fill={fill}
                       fillRule="evenodd"
@@ -410,7 +411,7 @@ export function RegionMap({
                       strokeWidth={highlighted ? 3 : 1}
                       opacity={focus && !highlighted ? 0.46 : 1}
                       vectorEffect="non-scaling-stroke"
-                      className="cursor-pointer"
+                      className="map-region cursor-pointer"
                       role="button"
                       tabIndex={visits && (!focus || highlighted) ? 0 : -1}
                       aria-label={
@@ -433,6 +434,23 @@ export function RegionMap({
                     />
                   );
                 })}
+                {hovered &&
+                  (() => {
+                    const shape = shapes.find(
+                      (entry) => entry.code === hovered,
+                    );
+                    if (!shape) return null;
+                    const [x, y] = shape.center;
+                    return (
+                      <use
+                        href={`#region-${shape.code}`}
+                        className="map-hover"
+                        style={{ transformOrigin: `${x}px ${y}px` }}
+                        aria-hidden="true"
+                        pointerEvents="none"
+                      />
+                    );
+                  })()}
                 {markers.map(({ x, y, rank, code }) => (
                   <g
                     aria-hidden

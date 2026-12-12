@@ -565,3 +565,18 @@
     display: none;
   }
 }
+
+/* SVG outlines are rectangular in Chromium. Highlight the actual boundary. */
+.map-region:focus-visible {
+  outline: none !important;
+  stroke: #102a32;
+  stroke-width: 3;
+}
+.map-hover {
+  transform: scale(1.045);
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-hover {
+    transform: none;
+  }
+}
