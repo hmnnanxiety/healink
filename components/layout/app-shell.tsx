@@ -55,6 +55,7 @@ const navigation = [
         label: "Pelaporan & Verifikasi",
         Icon: ClipboardList,
       },
+      { href: "/pengguna", label: "Manajemen Pengguna", Icon: Users },
       { href: "/akun", label: "Pengaturan Akun", Icon: Settings },
     ],
   },
@@ -104,9 +105,11 @@ function Frame({ role, facility, name, accountId, notices, children }: Props) {
         <SidebarContent className="px-3">
           <nav aria-label="Menu utama">
             {navigation.map((group) => {
-              const links = group.items.filter(
-                (item) =>
-                  role !== "admin" || ["/beranda", "/akun"].includes(item.href),
+              const links = group.items.filter((item) =>
+                item.href === "/pengguna"
+                  ? role !== "petugas"
+                  : role !== "admin" ||
+                    ["/beranda", "/akun"].includes(item.href),
               );
               return (
                 links.length > 0 && (

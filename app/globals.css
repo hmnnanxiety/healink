@@ -491,3 +491,23 @@ a {
   font-weight: 700;
   text-decoration-thickness: 2px;
 }
+.account-entry {
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  width: min(100% - 32px, 480px);
+  margin-inline: auto;
+  padding-block: 24px;
+}
+.account-entry input:not([type="checkbox"]),
+.account-entry select,
+.account-admin [data-slot="dialog-content"] input:not([type="checkbox"]),
+[data-slot="dialog-content"] input:not([type="checkbox"]),
+[data-slot="dialog-content"] select {
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-top: 4px;
+}

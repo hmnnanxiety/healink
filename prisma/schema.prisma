@@ -33,7 +33,14 @@ model Facility {
   @@map("facilities")
 }
 
+enum AccountStatus {
+  active
+  pending
+  inactive
+}
+
 model User {
+  status AccountStatus @default(pending)
   sessions Session[]
   id          BigInt @id @default(autoincrement())
   name        String

@@ -1,3 +1,6 @@
+import { connection } from "next/server";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import { LoginRole } from "@/components/login-role";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -6,7 +9,9 @@ import { login } from "../actions";
 import { db } from "@/lib/db";
 
 export default async function Login({ searchParams }: PageProps<"/login">) {
-  const { error } = await searchParams;
+  await connection();
+  const { error, password } = await searchParams;
+  if ((await db().user.count()) === 0) redirect("/setup");
   const facilities = await db().facility.findMany({
     orderBy: { name: "asc" },
     select: { slug: true, name: true },
@@ -22,12 +27,21 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
       </div>
       <Card className="login-card">
         <h1 className="mb-6 text-3xl font-semibold">Masuk ke HEALINK</h1>
+        {password === "changed" && (
+          <p role="status">
+            Kata sandi diperbarui. Masuk kembali dengan kata sandi baru.
+          </p>
+        )}
         <form action={login} className="grid gap-4">
           {error && (
             <p role="alert">
               {error === "limit"
                 ? "Terlalu banyak percobaan. Coba lagi setelah satu menit."
-                : "Periksa email, kata sandi, peran, dan puskesmas."}
+                : error === "pending"
+                  ? "Akun Anda masih menunggu persetujuan Dinas Kesehatan."
+                  : error === "inactive"
+                    ? "Akun Anda sedang dinonaktifkan. Hubungi Administrator Dinkes."
+                    : "Periksa email, kata sandi, peran, dan puskesmas."}
             </p>
           )}
           <label htmlFor="email">
@@ -55,6 +69,12 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
           <LoginRole facilities={facilities} />
           <Button>Masuk</Button>
         </form>
+        <Link
+          className="inline-flex min-h-11 items-center underline"
+          href="/register"
+        >
+          Daftar Akun Nakes
+        </Link>
       </Card>
     </main>
   );

@@ -1,3 +1,5 @@
+import { changePassword } from "./password";
+import { PasswordField } from "@/components/account-fields";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { redirect } from "next/navigation";
@@ -46,6 +48,32 @@ export default async function Account({ searchParams }: PageProps<"/akun">) {
         {params.result === "invalid" && (
           <p role="alert">Masukkan nama hingga 100 karakter.</p>
         )}
+      </form>
+      <form
+        action={changePassword}
+        className="portal-panel grid max-w-lg gap-4"
+      >
+        <h2>Ganti kata sandi</h2>
+        {params.password === "invalid" && (
+          <p role="alert">
+            Periksa kata sandi lama dan pastikan kata sandi baru berbeda serta
+            sesuai konfirmasi.
+          </p>
+        )}
+        <label htmlFor="current">
+          Kata sandi saat ini
+          <input
+            className="account-input"
+            id="current"
+            name="current"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+        </label>
+        <PasswordField />
+        <PasswordField confirm />
+        <Button>Ganti kata sandi</Button>
       </form>
     </section>
   );
