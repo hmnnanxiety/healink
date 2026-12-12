@@ -24,34 +24,36 @@ export default async function Register({
     select: { slug: true, name: true },
   });
   return (
-    <main className="login-layout">
-      <AuthShowcase />
-      <Card className="login-card p-5">
-        <h1>
-          {result === "sent" ? "Pendaftaran diterima" : "Daftar Akun Nakes"}
-        </h1>
-        {result === "sent" ? (
-          <p role="status">
-            Jika email ini belum terdaftar, akun Anda menunggu persetujuan Dinas
-            Kesehatan.
-          </p>
-        ) : (
-          <form className="grid gap-4" action={register}>
-            {error && (
-              <p role="alert">
-                Periksa nama, email, kata sandi, dan pilihan puskesmas.
-              </p>
-            )}
-            <IdentityFields />
-            <PasswordField />
-            <FacilityFields facilities={facilities} />
-            <Button>Ajukan pendaftaran</Button>
-          </form>
-        )}
-        <Link className="auth-secondary" href="/login">
-          Kembali ke halaman masuk
-        </Link>
-      </Card>
+    <main className="auth-viewport">
+      <div className="login-layout">
+        <AuthShowcase />
+        <Card className="login-card p-5">
+          <h1>
+            {result === "sent" ? "Pendaftaran diterima" : "Daftar Akun Nakes"}
+          </h1>
+          {result === "sent" ? (
+            <p role="status">
+              Jika email ini belum terdaftar, akun Anda menunggu persetujuan
+              Dinas Kesehatan.
+            </p>
+          ) : (
+            <form className="grid gap-4" action={register}>
+              {error && (
+                <p role="alert">
+                  Periksa nama, email, kata sandi, dan pilihan puskesmas.
+                </p>
+              )}
+              <IdentityFields />
+              <PasswordField />
+              <FacilityFields facilities={facilities} />
+              <Button>Ajukan pendaftaran</Button>
+            </form>
+          )}
+          <Link className="auth-secondary" href="/login">
+            Kembali ke halaman masuk
+          </Link>
+        </Card>
+      </div>
     </main>
   );
 }

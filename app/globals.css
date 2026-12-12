@@ -335,28 +335,6 @@ tbody tr:hover {
   font-variant-numeric: tabular-nums;
   margin-top: 16px;
 }
-.login-layout {
-  min-height: 100svh;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-}
-.login-intro {
-  height: 100%;
-  display: grid;
-  align-content: center;
-  justify-content: center;
-  padding: 32px;
-  color: white;
-  background: var(--primary);
-}
-.login-card {
-  margin: 24px auto;
-  width: min(420px, calc(100% - 32px));
-}
-.login-card h1 {
-  margin-bottom: 0;
-}
 .portal-main > section {
   animation: settle 160ms ease-out;
 }
@@ -384,14 +362,6 @@ a {
   .portal-topbar {
     padding: 0 16px;
     gap: 8px;
-  }
-  .login-layout {
-    grid-template-columns: 1fr;
-    align-content: start;
-  }
-  .login-intro {
-    justify-content: start;
-    padding: 24px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -560,65 +530,113 @@ a {
 .group[data-collapsible="icon"] [data-sidebar="header"] {
   padding-inline: 10px;
 }
+.auth-viewport {
+  min-height: 100dvh;
+  display: grid;
+  align-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 22% 10%, #c5dfe84f, transparent 57%), #ebf3f5;
+}
 .login-layout {
-  background: var(--canvas);
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-}
-.auth-showcase {
-  align-self: stretch;
   display: grid;
-  align-content: center;
-  justify-items: center;
-  padding: clamp(24px, 5vw, 84px);
-  background-color: #e2ebef;
-  background-image:
-    linear-gradient(#b8d0d84a 1px, transparent 1px),
-    linear-gradient(90deg, #b8d0d84a 1px, transparent 1px);
-  background-size: 32px 32px;
-  border-right: 1px solid var(--sidebar-border);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 40px;
+  width: min(100%, 1120px);
+  margin-inline: auto;
 }
+.auth-showcase,
 .auth-story {
-  max-width: 520px;
   display: grid;
-  gap: 16px;
+  gap: 24px;
+}
+.auth-brand {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
 }
 .institution {
+  padding: 4px 10px;
+  border: 1px solid #c5d9df;
+  border-radius: 999px;
+  background: #ffffffb3;
+  color: var(--muted-foreground);
   font-size: 13px;
   font-weight: 500;
-  color: var(--muted-foreground);
 }
 .auth-story h2 {
   font-size: 28px;
   line-height: 34px;
-  letter-spacing: -0.025em;
+}
+.auth-story p,
+.auth-description {
+  color: var(--muted-foreground);
+}
+.auth-description,
+.auth-footer {
+  font-size: 14px;
+  line-height: 20px;
+}
+.clinical-frame {
+  width: min(100%, 440px);
+  padding: 12px;
+  border: 1px solid #c5d9df;
+  border-radius: 16px;
+  background: #ffffffcc;
+  box-shadow: 0 1px 2px #102a320c;
 }
 .clinical-art {
   width: 100%;
-  max-height: 230px;
-  object-fit: contain;
+  height: auto;
+  border-radius: 9px;
 }
-.auth-story li {
+.auth-capabilities {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.auth-capabilities li {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 0;
-  font-size: 14px;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #c5d9df;
+  border-radius: 12px;
+  background: #ffffffb3;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 500;
 }
-.auth-story li svg {
+.auth-capabilities svg {
+  flex-shrink: 0;
   color: var(--primary);
 }
 .login-card {
-  border-top: 2px solid var(--brand-emblem);
-  box-shadow: 0 12px 36px #102a320d;
+  width: min(100%, 440px);
+  justify-self: center;
+  padding: 20px;
+  border: 1px solid #c5d9df;
+  border-radius: 16px;
+  background: white;
+  box-shadow: 0 2px 8px #102a320d;
+}
+.login-card h1 {
+  font-size: 20px;
+  line-height: 28px;
+  margin: 0;
+}
+.auth-footer {
+  border-top: 1px solid #c5d9df;
+  color: var(--muted-foreground);
+  padding-top: 12px;
+  text-align: center;
 }
 .auth-secondary {
   display: flex;
   justify-content: center;
   align-items: center;
   min-height: 44px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
   color: var(--primary);
   font-weight: 700;
 }
@@ -690,27 +708,28 @@ a {
   accent-color: var(--primary);
 }
 @media (max-width: 800px) {
-  .login-layout {
-    grid-template-columns: 1fr;
-    align-content: start;
+  .auth-viewport {
+    padding: 20px 16px;
   }
-  .auth-story {
-    width: 100%;
-    gap: 8px;
+  .login-layout {
+    grid-template-columns: minmax(0, 440px);
+    justify-content: center;
+    gap: 24px;
   }
   .auth-showcase {
-    padding: 20px;
+    display: contents;
   }
-  .clinical-art,
-  .auth-story ul {
-    display: none;
-  }
-  .auth-story h2 {
-    font-size: 22px;
-    line-height: 28px;
+  .auth-brand {
+    grid-row: 1;
   }
   .login-card {
-    width: min(480px, calc(100% - 32px));
+    grid-row: 2;
+  }
+  .auth-story {
+    grid-row: 3;
+  }
+  .auth-capabilities {
+    grid-template-columns: 1fr;
   }
 }
 .stat .metric-detail {
