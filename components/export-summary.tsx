@@ -39,8 +39,10 @@ export function ExportSummary({
   }
   return (
     <div className="no-print flex flex-wrap gap-4">
-      <Button onClick={download}>Unduh CSV</Button>
-      <Button variant="outline" onClick={() => window.print()}>
+      <Button type="button" onClick={download}>
+        Unduh CSV
+      </Button>
+      <Button type="button" variant="outline" onClick={() => window.print()}>
         Cetak Ringkasan
       </Button>
     </div>

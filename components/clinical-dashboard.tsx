@@ -1,3 +1,4 @@
+import diagnosisNames from "@/lib/icd10-names.json";
 import { requireUser } from "@/lib/auth";
 import { FacilityFilter } from "@/components/auth-controls";
 import Link from "next/link";
@@ -7,6 +8,7 @@ import { metrics, summarizeAnalytics } from "@/lib/analytics";
 import { clinicalName } from "@/lib/clinical-name";
 import { indicatorName } from "@/lib/indicator-name";
 import { summarizeRegions } from "@/lib/region-analytics";
+import { Button as OutlineButton } from "./ui/button";
 import { RegionMap } from "./region-map";
 import { MetricCard, MetricBreakdown } from "./analytics";
 import { ClinicalChart, ExportSummary } from "./export-summary";
@@ -125,7 +127,14 @@ export async function ClinicalDashboard({
           <input id="period" name="period" type="month" defaultValue={period} />
         </label>
         <Button>Terapkan</Button>
-        <Link href={path}>Reset filter</Link>
+        <OutlineButton asChild variant="outline">
+          <Link className="no-underline!" href={path}>
+            Reset filter
+          </Link>
+        </OutlineButton>
+        {section === "wilayah" && summary.available > 0 && (
+          <ExportSummary title={dashboard.title} rows={exportRows} />
+        )}
       </FilterBar>
       {!summary.available ? (
         <p className="portal-panel" role="status">
@@ -135,22 +144,9 @@ export async function ClinicalDashboard({
         </p>
       ) : (
         <>
-          {geography && !geography.available && geography.legacy > 0 && (
-            <p className="portal-panel" role="status">
-              Laporan lama belum memuat rincian lokasi untuk peta. Unggah ulang
-              berkas SIMPUS yang sama pada fasilitas dan periode asal. Rekap
-              pasien per desa tetap tersedia di bawah.
-            </p>
+          {section !== "wilayah" && (
+            <ExportSummary title={dashboard.title} rows={exportRows} />
           )}
-          {geography && geography.available > 0 && (
-            <RegionMap
-              key={facility + ":" + period + ":" + geography.available}
-              regions={geography.regions}
-              codes={geography.codes}
-              hasLegacy={geography.legacy > 0}
-            />
-          )}
-          <ExportSummary title={dashboard.title} rows={exportRows} />
           <dl className="grid gap-4 sm:grid-cols-3">
             <MetricCard
               detail={source}
@@ -168,6 +164,28 @@ export async function ClinicalDashboard({
               value={summary.patients}
             />
           </dl>
+          {geography && !geography.available && geography.legacy > 0 && (
+            <p className="portal-panel" role="status">
+              Laporan lama belum memuat rincian lokasi untuk peta. Unggah ulang
+              berkas SIMPUS yang sama pada fasilitas dan periode asal. Rekap
+              pasien per desa tetap tersedia di bawah.
+            </p>
+          )}
+          {geography && geography.available > 0 && (
+            <RegionMap
+              key={facility + ":" + period + ":" + geography.available}
+              regions={geography.regions}
+              codes={geography.codes}
+              names={Object.fromEntries(
+                geography.codes.map((code) => [
+                  code,
+                  (diagnosisNames as Record<string, string>)[code] ?? "—",
+                ]),
+              )}
+              hasLegacy={geography.legacy > 0}
+            />
+          )}
+
           <p className="helper">
             Pasien yang muncul di beberapa laporan dapat terhitung lebih dari
             sekali.
@@ -188,27 +206,29 @@ export async function ClinicalDashboard({
           {summary.notes.map((note) => (
             <p key={note}>{note}</p>
           ))}
-          {groups.length > 0 && (
-            <div className="grid gap-4 lg:grid-cols-2">
-              {groups.map((group) => (
-                <MetricBreakdown
-                  key={group.key}
-                  title={group.title}
-                  rows={group.rows}
-                  limit={
-                    ["diseases", "icd9", "icd10"].includes(group.key)
-                      ? 10
-                      : undefined
-                  }
-                />
-              ))}
-              {groups.every((g) => !g.rows.length) && (
-                <p>
-                  Rincian untuk bagian ini belum tersedia pada laporan terpilih.
-                </p>
-              )}
-            </div>
-          )}
+          {(section !== "wilayah" || !geography?.available) &&
+            groups.length > 0 && (
+              <div className="grid gap-4 lg:grid-cols-2">
+                {groups.map((group) => (
+                  <MetricBreakdown
+                    key={group.key}
+                    title={group.title}
+                    rows={group.rows}
+                    limit={
+                      ["diseases", "icd9", "icd10"].includes(group.key)
+                        ? 10
+                        : undefined
+                    }
+                  />
+                ))}
+                {groups.every((g) => !g.rows.length) && (
+                  <p>
+                    Rincian untuk bagian ini belum tersedia pada laporan
+                    terpilih.
+                  </p>
+                )}
+              </div>
+            )}
           {(section === "layanan" || section === "semua") &&
             summary.unmapped > 0 && (
               <p>
