@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Choice } from "./auth-controls";
 export function LoginRole({
   facilities,
 }: {
@@ -8,31 +9,26 @@ export function LoginRole({
   const [role, setRole] = useState("petugas");
   return (
     <>
-      <label htmlFor="role">
-        Peran
-        <select
-          id="role"
-          name="role"
-          value={role}
-          onChange={(e) => setRole(e.target.value)}
-        >
-          <option value="petugas">Petugas Puskesmas</option>
-          <option value="dinkes">Dinas Kesehatan</option>
-          <option value="admin">Administrator</option>
-        </select>
-      </label>
+      <Choice
+        id="role"
+        name="role"
+        label="Peran"
+        value={role}
+        onChange={setRole}
+        options={[
+          { slug: "petugas", name: "Petugas Puskesmas" },
+          { slug: "dinkes", name: "Dinas Kesehatan" },
+          { slug: "admin", name: "Administrator" },
+        ]}
+      />
       {role === "petugas" && (
-        <label htmlFor="facility">
-          Puskesmas
-          <select id="facility" name="facility" required defaultValue="">
-            <option value="">Pilih puskesmas</option>
-            {facilities.map((f) => (
-              <option key={f.slug} value={f.slug}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Choice
+          id="facility"
+          name="facility"
+          label="Puskesmas"
+          options={facilities}
+          placeholder="Pilih puskesmas"
+        />
       )}
     </>
   );

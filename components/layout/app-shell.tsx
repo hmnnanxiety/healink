@@ -1,4 +1,5 @@
 "use client";
+import { HealinkLogo } from "@/src/components/brand/healink-logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -6,7 +7,6 @@ import {
   ChartNoAxesCombined,
   ClipboardCheck,
   ClipboardList,
-  Hospital,
   House,
   MapPin,
   PanelLeft,
@@ -96,10 +96,7 @@ function Frame({ role, facility, name, accountId, notices, children }: Props) {
             className="text-2xl font-bold tracking-tight"
             onClick={() => setOpenMobile(false)}
           >
-            <Hospital className="hidden group-data-[collapsible=icon]:block" />
-            <span className="group-data-[collapsible=icon]:hidden">
-              HEALINK
-            </span>
+            <HealinkLogo subtitle />
           </Link>
         </SidebarHeader>
         <SidebarContent className="px-3">

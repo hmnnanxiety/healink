@@ -60,9 +60,21 @@ export default async function Users({ searchParams }: PageProps<"/pengguna">) {
         <p>Kelola pendaftaran dan akses petugas puskesmas.</p>
       </header>
       <dl className="grid gap-4 sm:grid-cols-3">
-        <MetricCard label="Total Akun" value={total} />
-        <MetricCard label="Menunggu Persetujuan" value={count("pending")} />
-        <MetricCard label="Aktif" value={count("active")} />
+        <MetricCard
+          detail="Direktori pengguna"
+          label="Total Akun"
+          value={total}
+        />
+        <MetricCard
+          detail="Direktori pengguna"
+          label="Menunggu Persetujuan"
+          value={count("pending")}
+        />
+        <MetricCard
+          detail="Direktori pengguna"
+          label="Aktif"
+          value={count("active")}
+        />
       </dl>
       <div className="flex flex-wrap gap-4">
         <AccountDialog

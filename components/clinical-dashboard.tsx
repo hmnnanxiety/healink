@@ -1,3 +1,4 @@
+import { FacilityFilter } from "@/components/auth-controls";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { reportScope } from "@/lib/reports";
@@ -101,21 +102,12 @@ export async function ClinicalDashboard({
         <p>Sumber data: laporan yang diterima Dinas Kesehatan.</p>
       </header>
       <FilterBar action={path}>
-        <label htmlFor="facility">
-          Puskesmas
-          <select
-            id="facility"
-            name="facility"
-            defaultValue={scope.facilitySlug ?? facility}
-          >
-            {!scope.facilitySlug && <option value="">Semua puskesmas</option>}
-            {facilities.map((f) => (
-              <option value={f.slug} key={f.slug}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <FacilityFilter
+          key={scope.facilitySlug ?? facility}
+          facilities={facilities}
+          initial={scope.facilitySlug ?? facility}
+          locked={Boolean(scope.facilitySlug)}
+        />
         <label htmlFor="period">
           Periode
           <input id="period" name="period" type="month" defaultValue={period} />
@@ -134,11 +126,17 @@ export async function ClinicalDashboard({
           <ExportSummary title={dashboard.title} rows={exportRows} />
           <dl className="grid gap-4 sm:grid-cols-3">
             <MetricCard
+              detail="Laporan diterima Dinkes"
               label="Laporan dengan rekap"
               value={summary.available}
             />
-            <MetricCard label="Kunjungan" value={summary.visits} />
             <MetricCard
+              detail="Laporan diterima Dinkes"
+              label="Kunjungan"
+              value={summary.visits}
+            />
+            <MetricCard
+              detail="Laporan diterima Dinkes"
               label="Pasien unik per laporan"
               value={summary.patients}
             />

@@ -1,3 +1,4 @@
+import { FacilityFilter } from "@/components/auth-controls";
 import { ActionDialog } from "@/components/action-dialog";
 import { remind } from "./remind";
 import { importDirectory } from "@/lib/import-config";
@@ -161,21 +162,12 @@ export default async function Reports({ searchParams }: PageProps<"/laporan">) {
           name="view"
           value={officerView ? "petugas" : "dinkes"}
         />
-        <label htmlFor="facility">
-          Puskesmas
-          <select
-            id="facility"
-            name="facility"
-            defaultValue={scope.facilitySlug ?? facility}
-          >
-            {!scope.facilitySlug && <option value="">Semua puskesmas</option>}
-            {facilities.map((f) => (
-              <option key={f.slug} value={f.slug}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <FacilityFilter
+          key={scope.facilitySlug ?? facility}
+          facilities={facilities}
+          initial={scope.facilitySlug ?? facility}
+          locked={Boolean(scope.facilitySlug)}
+        />
         <label htmlFor="period">
           Periode
           <input id="period" type="month" name="period" defaultValue={period} />

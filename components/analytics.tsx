@@ -1,15 +1,37 @@
+import { Activity, Building2, ClipboardCheck, Users } from "lucide-react";
 import { ClinicalChart } from "./export-summary";
 import { clinicalName } from "@/lib/clinical-name";
 import { ClinicalLabel } from "./clinical-label";
 import { DataTable } from "./ui";
 
-export function MetricCard({ label, value }: { label: string; value: number }) {
+export function MetricCard({
+  label,
+  value,
+  detail,
+}: {
+  label: string;
+  value: number;
+  detail: string;
+}) {
+  const Icon = /puskesmas/i.test(label)
+    ? Building2
+    : /pasien|akun/i.test(label)
+      ? Users
+      : /kunjungan/i.test(label)
+        ? Activity
+        : ClipboardCheck;
   return (
     <div className="stat">
-      <dt>{label}</dt>
+      <dt>
+        <span>{label}</span>
+        <span className="stat-icon">
+          <Icon size={19} aria-hidden />
+        </span>
+      </dt>
       <dd className="mt-2 text-3xl font-semibold tabular-nums">
         {value.toLocaleString("id-ID")}
       </dd>
+      <dd className="metric-detail">{detail}</dd>
     </div>
   );
 }

@@ -511,3 +511,212 @@ a {
   padding: 10px 14px;
   margin-top: 4px;
 }
+:root {
+  --canvas: #f1f6f7;
+  --foreground: #102a32;
+  --card-foreground: #102a32;
+  --muted-foreground: #2d4c56;
+  --sidebar: #e2ebef;
+  --sidebar-foreground: #102a32;
+  --sidebar-accent: #c8dde4;
+  --sidebar-accent-foreground: #102a32;
+  --sidebar-border: #b8d0d8;
+  --primary: #0f5c56;
+  --brand-emblem: #4abec3;
+  --border: #cbd5e1;
+}
+.healink-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--foreground);
+}
+.brand-type {
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.brand-type small {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted-foreground);
+}
+[data-sidebar="header"] {
+  border-bottom: 1px solid var(--sidebar-border);
+  padding: 20px;
+}
+[data-sidebar="header"] .brand-type {
+  font-size: 25px;
+  line-height: 30px;
+}
+[data-sidebar="header"] img {
+  width: 40px;
+  height: auto;
+}
+.group[data-collapsible="icon"] [data-sidebar="header"] {
+  padding-inline: 10px;
+}
+.login-layout {
+  background: var(--canvas);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+}
+.auth-showcase {
+  align-self: stretch;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: clamp(24px, 5vw, 84px);
+  background-color: #e2ebef;
+  background-image:
+    linear-gradient(#b8d0d84a 1px, transparent 1px),
+    linear-gradient(90deg, #b8d0d84a 1px, transparent 1px);
+  background-size: 32px 32px;
+  border-right: 1px solid var(--sidebar-border);
+}
+.auth-story {
+  max-width: 520px;
+  display: grid;
+  gap: 16px;
+}
+.institution {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.auth-story h2 {
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.025em;
+}
+.clinical-art {
+  width: 100%;
+  max-height: 230px;
+  object-fit: contain;
+}
+.auth-story li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.auth-story li svg {
+  color: var(--primary);
+}
+.login-card {
+  border-top: 2px solid var(--brand-emblem);
+  box-shadow: 0 12px 36px #102a320d;
+}
+.auth-secondary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--primary);
+  font-weight: 700;
+}
+.auth-secondary:hover {
+  text-decoration: underline;
+}
+.secret-field {
+  position: relative;
+  display: block;
+}
+.secret-field input {
+  padding-right: 50px !important;
+}
+.secret-field button {
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+[data-slot="select-trigger"] {
+  padding: 10px 14px;
+  min-height: 44px;
+  background: white;
+  color: var(--foreground);
+}
+[data-slot="select-item"] {
+  min-height: 44px;
+}
+.stat {
+  border-top: 2px solid var(--brand-emblem);
+}
+.stat dt {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.stat-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--sidebar);
+  color: var(--primary);
+  flex: none;
+}
+.reports .activity-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  text-decoration: none;
+  width: 100%;
+  border-radius: 8px;
+  padding: 8px;
+}
+.activity-row:hover {
+  background: var(--canvas);
+}
+.login-card input[type="checkbox"] {
+  width: 22px;
+  min-height: 22px;
+  accent-color: var(--primary);
+}
+@media (max-width: 800px) {
+  .login-layout {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+  .auth-story {
+    width: 100%;
+    gap: 8px;
+  }
+  .auth-showcase {
+    padding: 20px;
+  }
+  .clinical-art,
+  .auth-story ul {
+    display: none;
+  }
+  .auth-story h2 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .login-card {
+    width: min(480px, calc(100% - 32px));
+  }
+}
+.stat .metric-detail {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  margin-top: 4px;
+}

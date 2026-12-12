@@ -1,3 +1,4 @@
+import { AuthShowcase } from "@/components/auth-showcase";
 import { connection } from "next/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -23,8 +24,9 @@ export default async function Register({
     select: { slug: true, name: true },
   });
   return (
-    <main className="account-entry">
-      <Card className="p-5">
+    <main className="login-layout">
+      <AuthShowcase />
+      <Card className="login-card p-5">
         <h1>
           {result === "sent" ? "Pendaftaran diterima" : "Daftar Akun Nakes"}
         </h1>
@@ -46,10 +48,7 @@ export default async function Register({
             <Button>Ajukan pendaftaran</Button>
           </form>
         )}
-        <Link
-          className="inline-flex min-h-11 items-center underline"
-          href="/login"
-        >
+        <Link className="auth-secondary" href="/login">
           Kembali ke halaman masuk
         </Link>
       </Card>

@@ -1,3 +1,5 @@
+import { AuthShowcase } from "@/components/auth-showcase";
+import { SecretInput } from "@/components/auth-controls";
 import { connection } from "next/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -19,12 +21,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
   const field = "mt-2 min-h-11 w-full rounded-md border border-input px-3";
   return (
     <main className="login-layout">
-      <div className="login-intro">
-        <p className="text-3xl font-bold tracking-tight">HEALINK</p>
-        <p className="mt-3 max-w-72 text-lg">
-          Sistem Informasi Kesehatan Kabupaten Kulon Progo
-        </p>
-      </div>
+      <AuthShowcase />
       <Card className="login-card">
         <h1 className="mb-6 text-3xl font-semibold">Masuk ke HEALINK</h1>
         {password === "changed" && (
@@ -57,7 +54,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
           </label>
           <label htmlFor="password">
             Kata sandi
-            <Input
+            <SecretInput
               id="password"
               className={field}
               name="password"
@@ -69,10 +66,7 @@ export default async function Login({ searchParams }: PageProps<"/login">) {
           <LoginRole facilities={facilities} />
           <Button>Masuk</Button>
         </form>
-        <Link
-          className="inline-flex min-h-11 items-center underline"
-          href="/register"
-        >
+        <Link className="auth-secondary" href="/register">
           Daftar Akun Nakes
         </Link>
       </Card>

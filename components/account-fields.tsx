@@ -1,3 +1,4 @@
+import { Choice, SecretInput } from "./auth-controls";
 import { Input } from "@/components/ui/input";
 
 export function IdentityFields() {
@@ -33,7 +34,7 @@ export function PasswordField({ confirm = false }: { confirm?: boolean }) {
   return (
     <label htmlFor={id}>
       {confirm ? "Ulangi kata sandi" : "Kata sandi (minimal 12 karakter)"}
-      <Input
+      <SecretInput
         id={id}
         name={id}
         type="password"
@@ -53,17 +54,13 @@ export function FacilityFields({
 }) {
   return (
     <>
-      <label htmlFor="account-facility">
-        Puskesmas
-        <select id="account-facility" name="facility" defaultValue="" required>
-          <option value="">Pilih puskesmas</option>
-          {facilities.map((facility) => (
-            <option key={facility.slug} value={facility.slug}>
-              {facility.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <Choice
+        id="account-facility"
+        name="facility"
+        label="Puskesmas"
+        placeholder="Pilih puskesmas"
+        options={facilities}
+      />
       <label className="flex min-h-11 items-center gap-3">
         <input className="size-5" type="checkbox" name="qualityTeam" />
         Saya merupakan anggota Tim Mutu Puskesmas

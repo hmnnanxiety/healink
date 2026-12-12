@@ -1,3 +1,4 @@
+import { FacilityFilter } from "@/components/auth-controls";
 import Link from "next/link";
 import { requireUser, accessibleFacilities } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -62,17 +63,12 @@ export default async function Home({ searchParams }: PageProps<"/beranda">) {
         <p>Selamat datang, {user.name}. Pantau pelaporan bulanan puskesmas.</p>
       </header>
       <FilterBar action="/beranda">
-        <label htmlFor="facility">
-          Puskesmas
-          <select id="facility" name="facility" defaultValue={slug}>
-            {!user.facilitySlug && <option value="">Semua puskesmas</option>}
-            {facilities.map((f) => (
-              <option key={f.slug} value={f.slug}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <FacilityFilter
+          key={slug}
+          facilities={facilities}
+          initial={slug}
+          locked={Boolean(user.facilitySlug)}
+        />
         <label htmlFor="period">
           Periode
           <input
@@ -86,16 +82,39 @@ export default async function Home({ searchParams }: PageProps<"/beranda">) {
         <Button>Terapkan</Button>
       </FilterBar>
       <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Puskesmas dalam cakupan" value={visible.length} />
         <MetricCard
+          detail={new Intl.DateTimeFormat("id-ID", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(new Date(period + "-01T00:00:00Z"))}
+          label="Puskesmas dalam cakupan"
+          value={visible.length}
+        />
+        <MetricCard
+          detail={new Intl.DateTimeFormat("id-ID", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(new Date(period + "-01T00:00:00Z"))}
           label="Belum mengunggah"
           value={visible.length - activity.length}
         />
         <MetricCard
+          detail={new Intl.DateTimeFormat("id-ID", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(new Date(period + "-01T00:00:00Z"))}
           label="Menunggu verifikasi"
           value={activity.filter((v) => v.status === "review").length}
         />
         <MetricCard
+          detail={new Intl.DateTimeFormat("id-ID", {
+            month: "long",
+            year: "numeric",
+            timeZone: "UTC",
+          }).format(new Date(period + "-01T00:00:00Z"))}
           label="Diterima Dinkes"
           value={activity.filter((v) => v.status === "accepted").length}
         />
@@ -128,10 +147,15 @@ export default async function Home({ searchParams }: PageProps<"/beranda">) {
             <ol>
               {activity.slice(0, 6).map((v) => (
                 <li className="border-b py-3" key={String(v.id)}>
-                  <Link href={"/laporan/" + v.id}>
-                    {v.name} · {statusLabels[v.status]}
+                  <Link className="activity-row" href={"/laporan/" + v.id}>
+                    <span>
+                      {v.name}
+                      <small className="block helper">
+                        {uploadedAt(v.updatedAt)}
+                      </small>
+                    </span>
+                    <StatusBadge label={statusLabels[v.status]} />
                   </Link>
-                  <p className="helper">{uploadedAt(v.updatedAt)}</p>
                 </li>
               ))}
             </ol>
