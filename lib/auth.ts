@@ -8,10 +8,10 @@ export const sessionCookie = "healink_session";
 export const digest = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 
-export async function requireUser() {
+export async function getUser() {
   await connection();
   const token = (await cookies()).get(sessionCookie)?.value;
-  if (!token) redirect("/login");
+  if (!token) return null;
   const session = await db().session.findFirst({
     where: {
       user: { status: "active" },
@@ -34,8 +34,14 @@ export async function requireUser() {
     !session ||
     (session.user.role === "petugas" && !session.user.facilitySlug)
   )
-    redirect("/login");
+    return null;
   return session.user;
+}
+
+export async function requireUser() {
+  const user = await getUser();
+  if (!user) redirect("/login");
+  return user;
 }
 
 export async function accessibleFacilities() {

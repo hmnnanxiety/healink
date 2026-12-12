@@ -1,10 +1,12 @@
+import { FileText } from "lucide-react";
+import { PendingFilter } from "@/components/pending-filter";
 import { FacilityFilter } from "@/components/auth-controls";
 import { ActionDialog } from "@/components/action-dialog";
 import { remind } from "./remind";
 import { ReportUpload } from "@/components/report-upload";
 import { requireUser } from "@/lib/auth";
 import { Button as OutlineButton } from "@/components/ui/button";
-import { Button, DataTable, FilterBar, StatusBadge } from "@/components/ui";
+import { DataTable, StatusBadge } from "@/components/ui";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { reportScope, statusLabels, uploadedAt } from "@/lib/reports";
@@ -117,24 +119,30 @@ export default async function Reports({ searchParams }: PageProps<"/laporan">) {
       )}
       {user.role !== "dinkes" && (
         <ReportUpload facilities={facilities} locked={scope.facilitySlug} />
-      )}{" "}
-      <FilterBar action="/laporan">
+      )}
+      <PendingFilter
+        action="/laporan"
+        aria-label="Filter laporan"
+        className="filters grid! grid-cols-1 items-end gap-4 md:grid-cols-12"
+      >
         <input
           type="hidden"
           name="view"
           value={officerView ? "petugas" : "dinkes"}
         />
-        <FacilityFilter
-          key={scope.facilitySlug ?? facility}
-          facilities={facilities}
-          initial={scope.facilitySlug ?? facility}
-          locked={Boolean(scope.facilitySlug)}
-        />
-        <label htmlFor="period">
+        <div className="min-w-0 md:col-span-3">
+          <FacilityFilter
+            key={scope.facilitySlug ?? facility}
+            facilities={facilities}
+            initial={scope.facilitySlug ?? facility}
+            locked={Boolean(scope.facilitySlug)}
+          />
+        </div>
+        <label htmlFor="period" className="min-w-0 md:col-span-3">
           Periode
           <input id="period" type="month" name="period" defaultValue={period} />
         </label>
-        <label htmlFor="search">
+        <label htmlFor="search" className="min-w-0 md:col-span-4">
           Cari laporan
           <input
             id="search"
@@ -145,13 +153,27 @@ export default async function Reports({ searchParams }: PageProps<"/laporan">) {
             placeholder="Puskesmas, versi, atau status"
           />
         </label>
-        <Button>Terapkan</Button>
-        <OutlineButton variant="outline" asChild>
-          <Link className="no-underline!" href="/laporan">
-            Reset filter
-          </Link>
-        </OutlineButton>
-      </FilterBar>
+        <div className="flex flex-wrap justify-end gap-2 md:col-span-2">
+          <OutlineButton
+            type="submit"
+            className="min-h-[44px] whitespace-nowrap"
+          >
+            Terapkan
+          </OutlineButton>
+          <OutlineButton
+            variant="outline"
+            className="min-h-[44px] whitespace-nowrap"
+            asChild
+          >
+            <Link
+              className="no-underline!"
+              href={officerView ? "/laporan?view=petugas" : "/laporan"}
+            >
+              Reset filter
+            </Link>
+          </OutlineButton>
+        </div>
+      </PendingFilter>
       {rows.length ? (
         <DataTable
           caption="Versi laporan terbaru lebih dahulu"
@@ -198,11 +220,16 @@ export default async function Reports({ searchParams }: PageProps<"/laporan">) {
           ))}
         </DataTable>
       ) : (
-        <p className="portal-panel" role="status">
-          {facility || period || search
-            ? "Tidak ada laporan yang sesuai filter."
-            : "Belum ada laporan."}
-        </p>
+        <section
+          className="portal-panel grid justify-items-center gap-2 p-5 text-center"
+          role="status"
+        >
+          <FileText aria-hidden="true" className="text-primary" />
+          <h2>Belum ada laporan untuk filter ini</h2>
+          <p className="text-muted-foreground">
+            Ubah periode atau kata kunci untuk melihat laporan lain.
+          </p>
+        </section>
       )}
       {total > 0 && (
         <nav className="flex flex-wrap gap-4 py-4" aria-label="Halaman riwayat">

@@ -2,13 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  CheckCircle2,
-  Circle,
-  FileArchive,
-  UploadCloud,
-  X,
-} from "lucide-react";
+import { CheckCircle2, Circle, FileArchive, UploadCloud } from "lucide-react";
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
 import {
@@ -53,6 +47,7 @@ export function ReportUpload({
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Summary>();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const active = useRef<XMLHttpRequest | null>(null);
   const busy = stage > 0 && stage < 5;
   const percent = file?.size ? Math.floor((sent / file.size) * 100) : 0;
@@ -115,6 +110,10 @@ export function ReportUpload({
       }
     };
     xhr.onload = () => {
+      if (xhr.status === 413)
+        return fail("Berkas melebihi batas unggahan server.");
+      if (xhr.status === 401)
+        return fail("Sesi masuk berakhir. Masuk kembali untuk mengunggah.");
       try {
         const last = JSON.parse(xhr.responseText.trim().split("\n").at(-1)!);
         if (!last.result)
@@ -132,7 +131,13 @@ export function ReportUpload({
   return (
     <>
       <section className="portal-panel grid gap-4">
-        <h2>Unggah Arsip SIMPUS</h2>
+        <header className="grid gap-1">
+          <h2 className="text-[18px] font-bold">Unggah Arsip SIMPUS</h2>
+          <p className="text-[14px] text-[#2D4C56]">
+            Pilih berkas cadangan SIMPUS (.sql atau .sql.gz) untuk dibaca dan
+            dirangkum otomatis.
+          </p>
+        </header>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -140,7 +145,7 @@ export function ReportUpload({
           }}
         >
           <fieldset disabled={busy} className="grid gap-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <label htmlFor="upload-facility">Puskesmas</label>
                 <Select
@@ -153,7 +158,7 @@ export function ReportUpload({
                 >
                   <SelectTrigger
                     id="upload-facility"
-                    className="mt-1 w-full disabled:opacity-100"
+                    className="mt-1 min-h-[44px] w-full disabled:opacity-100"
                   >
                     <SelectValue placeholder="Pilih puskesmas" />
                   </SelectTrigger>
@@ -181,64 +186,111 @@ export function ReportUpload({
                 />
               </label>
             </div>
+            <input
+              ref={fileInputRef}
+              id="archive"
+              type="file"
+              accept=".sql,.gz,.sql.gz,application/sql,application/gzip,application/x-gzip"
+              hidden
+              onChange={(event) => {
+                choose(event.currentTarget.files?.[0]);
+                event.currentTarget.value = "";
+              }}
+            />
             <div
               className={
-                "flex flex-wrap items-center justify-center gap-4 rounded-xl border-2 border-dashed border-primary p-5 motion-safe:transition-colors motion-safe:duration-150 hover:bg-accent " +
-                (drag ? "bg-accent" : "")
+                "flex min-h-[210px] flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-[#8FB3BE] bg-[#F6FAFB] p-6 text-center motion-safe:transition-colors motion-safe:duration-150 " +
+                (busy
+                  ? ""
+                  : "cursor-pointer hover:border-[#0F5C56] hover:bg-[#EBF3F5] ") +
+                (drag ? "border-[#0F5C56]! bg-[#EBF3F5]!" : "")
               }
-              onDragOver={(e) => {
-                e.preventDefault();
+              onClick={() => {
+                if (!busy) fileInputRef.current?.click();
+              }}
+              onDragOver={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
                 if (!busy) setDrag(true);
               }}
-              onDragLeave={() => setDrag(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                choose(e.dataTransfer.files[0]);
+              onDragLeave={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (
+                  event.relatedTarget instanceof Node &&
+                  event.currentTarget.contains(event.relatedTarget)
+                )
+                  return;
+                setDrag(false);
+              }}
+              onDrop={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                choose(event.dataTransfer.files[0]);
               }}
             >
               {file ? (
-                <>
-                  <FileArchive />
-                  <span className="break-all tabular-nums">
-                    {file.name} · {size(file.size)}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    aria-label="Hapus pilihan berkas"
-                    onClick={() => choose()}
-                  >
-                    <X />
-                  </Button>
-                </>
+                <div className="grid w-full min-w-0 max-w-xl justify-items-center gap-3 rounded-lg border bg-white p-5">
+                  <FileArchive aria-hidden="true" className="text-primary" />
+                  <p className="min-w-0 break-all font-semibold">{file.name}</p>
+                  <p className="text-sm tabular-nums text-muted-foreground">
+                    {size(file.size)}{" "}
+                    <span className="ml-2 rounded-md bg-[#DCE9ED] px-2 py-1 font-semibold">
+                      {/\.gz$/i.test(file.name) ? "GZIP" : "SQL"}
+                    </span>
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-[44px] whitespace-nowrap"
+                    >
+                      Ganti Berkas
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-[44px]"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        choose();
+                      }}
+                    >
+                      Hapus
+                    </Button>
+                  </div>
+                </div>
               ) : (
                 <>
-                  <UploadCloud />
-                  <span>Tarik arsip .sql atau .sql.gz ke sini</span>
+                  <span className="grid size-12 place-items-center rounded-full bg-[#DCE9ED] text-[#0F5C56]">
+                    <UploadCloud aria-hidden="true" />
+                  </span>
+                  <p className="text-[16px] font-semibold text-[#102A32]">
+                    Seret &amp; lepaskan arsip SIMPUS (.sql atau .sql.gz) ke
+                    sini
+                  </p>
+                  <p className="text-[13px] text-[#2D4C56]">
+                    Mendukung arsip terkompresi .sql.gz maupun .sql mentah dari
+                    SIMPUS Puskesmas
+                  </p>
+                  <button
+                    type="button"
+                    className="inline-flex items-center justify-center text-center whitespace-nowrap min-h-[44px] px-5 rounded-lg border border-[#0F5C56] bg-white text-[#0F5C56] font-semibold"
+                  >
+                    Pilih Berkas dari Komputer
+                  </button>
                 </>
               )}
-              <label
-                className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-primary px-4 focus-within:outline-3"
-                htmlFor="archive"
-              >
-                Pilih Berkas
-                <input
-                  id="archive"
-                  type="file"
-                  accept=".sql,.sql.gz"
-                  className="sr-only"
-                  onChange={(e) => {
-                    choose(e.target.files?.[0]);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
             </div>
-            <Button
-              disabled={!file || !facility || !period || busy || !!result}
-            >
-              Unggah Arsip
-            </Button>
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                className="min-h-[44px] w-full min-w-[220px] bg-[#0F5C56] px-6 text-white sm:w-auto disabled:pointer-events-auto disabled:cursor-not-allowed disabled:bg-[#D8E5E9] disabled:text-[#3B5962] disabled:opacity-100"
+                disabled={!file || !facility || !period || busy || !!result}
+              >
+                Unggah &amp; Proses Arsip
+              </Button>
+            </div>
           </fieldset>
         </form>
         {error && <p role="alert">{error}</p>}

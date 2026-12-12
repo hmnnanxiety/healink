@@ -8,7 +8,7 @@ import { createInterface } from "node:readline";
 import { once } from "node:events";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { requireUser } from "@/lib/auth";
+import { getUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -67,7 +67,12 @@ async function parse(
 }
 
 export async function POST(request: Request) {
-  const user = await requireUser();
+  const user = await getUser();
+  if (!user)
+    return Response.json(
+      { error: "Sesi masuk berakhir. Masuk kembali untuk mengunggah." },
+      { status: 401 },
+    );
   const url = new URL(request.url);
   const facility = url.searchParams.get("facility") ?? "";
   const period = url.searchParams.get("period") ?? "";
